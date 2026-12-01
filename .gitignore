@@ -1,0 +1,6 @@
+# Mesh files
+*.cgns
+mesh/**/polyMesh/
+
+# Windows download metadata
+*:Zone.Identifier
