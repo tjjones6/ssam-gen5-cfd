@@ -1,6 +1,12 @@
 # Mesh files
 *.cgns
+*.cas
+*.msh
+*.pw
 mesh/**/polyMesh/
 
 # Windows download metadata
 *:Zone.Identifier
+
+# Simulation output
+runs/
