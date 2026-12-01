@@ -1,0 +1,22 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 snappyHexMesh template (v2312). Sizes come from system/meshParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      surfaceFeatureExtractDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+aircraft.stl
+{
+    extractionMethod    extractFromSurface;
+    includedAngle       150;    // edges sharper than 30 deg: LE/TE, tips, fuselage chines
+    subsetFeatures { nonManifoldEdges no; openEdges yes; }
+    writeObj            no;
+}
+
+// ************************************************************************* //

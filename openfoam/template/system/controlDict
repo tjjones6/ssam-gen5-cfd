@@ -1,0 +1,67 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 OpenFOAM template (v2312). Per-case values come from system/caseParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     simpleFoam;
+
+startFrom       latestTime;     // restart-safe
+startTime       0;
+stopAt          endTime;
+endTime         1000;
+deltaT          1;
+
+writeControl    timeStep;
+writeInterval   500;
+purgeWrite      1;              // keep only the latest field (~1 GB each on the coarse grid)
+
+writeFormat     binary;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+runTimeModifiable true;
+
+functions
+{
+    #include "forceCoeffs"
+
+    residuals
+    {
+        type            solverInfo;
+        libs            (utilityFunctionObjects);
+        fields          (U p nuTilda k omega epsilon);
+        writeControl    timeStep;
+        writeInterval   1;
+    }
+
+    minMax
+    {
+        type            fieldMinMax;
+        libs            (fieldFunctionObjects);
+        fields          (U p);
+        location        yes;
+        mode            magnitude;
+        writeControl    timeStep;
+        writeInterval   1;
+        log             yes;
+    }
+
+    yPlus
+    {
+        type            yPlus;
+        libs            (fieldFunctionObjects);
+        patches         (aircraft);
+        writeControl    writeTime;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,25 @@
+// Coefficients for the half model. Reference values: Giannelis et al. (2023), Table 1.
+// CofR = estimated CoG (0.4385 m aft of the nose). Cm about +y = nose-up positive.
+forceCoeffs1
+{
+    type            forceCoeffs;
+    libs            (forces);
+    writeControl    timeStep;
+    writeInterval   1;
+    log             yes;
+
+    #include        "$FOAM_CASE/system/caseParams"
+
+    patches         (aircraft);
+    rho             rhoInf;
+    rhoInf          1;
+
+    CofR            (0.4385 0 0);
+    liftDir         #eval{ vector(-sin(degToRad($aoa)), 0, cos(degToRad($aoa))) };
+    dragDir         #eval{ vector( cos(degToRad($aoa)), 0, sin(degToRad($aoa))) };
+    pitchAxis       (0 1 0);
+
+    magUInf         $Uinf;
+    lRef            0.2265;     // mean aerodynamic chord
+    Aref            0.05455;    // half of 0.1091 m^2 (half model)
+}

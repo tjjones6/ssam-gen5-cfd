@@ -1,0 +1,102 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 snappyHexMesh template (v2312). Sizes come from system/meshParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      snappyHexMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "meshParams"
+
+castellatedMesh true;
+snap            true;
+addLayers       true;
+
+geometry
+{
+    aircraft.stl { type triSurfaceMesh; name aircraft; }
+
+    nearBody { type searchableBox; min (-0.05 0 -0.10); max (1.00 0.40 0.25); }
+    wake     { type searchableBox; min (-0.20 0 -0.25); max (1.80 0.60 0.40); }
+    sphere   { type searchableSphere; centre (0.40 0 0.05); radius 1.5; }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells       2000000;
+    maxGlobalCells      8000000;
+    minRefinementCells  10;
+    maxLoadUnbalance    0.10;
+    nCellsBetweenLevels 3;
+
+    features ( { file "aircraft.eMesh"; level $edgeLevel; } );
+
+    refinementSurfaces
+    {
+        aircraft
+        {
+            level ($surfMin $surfMax);
+            patchInfo { type wall; }
+        }
+    }
+    resolveFeatureAngle 30;
+
+    refinementRegions
+    {
+        nearBody { mode inside; levels ((1e15 $nearLevel)); }
+        wake     { mode inside; levels ((1e15 $wakeLevel)); }
+        sphere   { mode inside; levels ((1e15 $sphereLevel)); }
+    }
+
+    locationInMesh (3 3 3);
+    allowFreeStandingZoneFaces true;
+}
+
+snapControls
+{
+    nSmoothPatch    3;
+    tolerance       2.0;
+    nSolveIter      100;
+    nRelaxIter      8;
+    nFeatureSnapIter 15;
+    implicitFeatureSnap false;
+    explicitFeatureSnap true;
+    multiRegionFeatureSnap false;
+}
+
+addLayersControls
+{
+    relativeSizes       true;
+    layers { aircraft { nSurfaceLayers $nLayers; } }
+    expansionRatio      $expansion;
+    finalLayerThickness $finalLayer;
+    minThickness        0.05;
+    nGrow               0;
+    featureAngle        130;
+    slipFeatureAngle    30;
+    nRelaxIter          5;
+    nSmoothSurfaceNormals 1;
+    nSmoothNormals      3;
+    nSmoothThickness    10;
+    maxFaceThicknessRatio 0.5;
+    maxThicknessToMedialRatio 0.3;
+    minMedialAxisAngle  90;
+    nBufferCellsNoExtrude 0;
+    nLayerIter          50;
+}
+
+meshQualityControls
+{
+    #includeEtc "caseDicts/meshQualityDict"
+    nSmoothScale    4;
+    errorReduction  0.75;
+}
+
+mergeTolerance 1e-6;
+
+// ************************************************************************* //

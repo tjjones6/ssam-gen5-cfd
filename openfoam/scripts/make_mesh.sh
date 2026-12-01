@@ -1,59 +1,60 @@
 #!/usr/bin/env bash
-# Convert one of the paper's CGNS grids into an OpenFOAM mesh.
+# Build a snappyHexMesh grid of the SSAM-Gen5 half model.
 #
-#   openfoam/scripts/make_mesh.sh coarse|medium|fine|extrafine
+#   openfoam/scripts/make_mesh.sh <level> [nprocs]       e.g.  make_mesh.sh coarse 8
 #
-# Output: runs/meshes/pw-<level>/constant/polyMesh  (+ log.* files)
+# <level>  coarse | medium | fine   (preset background cell size, see below)
+#          or any other name: the mesh is built from openfoam/mesh_template as-is,
+#          so you can edit runs/meshes/snappy-<name>/system/meshParams and rerun.
 #
-# Steps: CGNS -> Gmsh v2.2 (cgns_to_gmsh.py) -> gmshToFoam -keepOrientation
-#        -> scale 0.75 (the grids are built for a 1.0 m aircraft; the wind-tunnel
-#        model and Table 1 reference values are for 0.75 m) -> patch types -> checkMesh
+# Needs runs/geometry/aircraft.stl (run openfoam/scripts/make_stl.py once).
+# Output: runs/meshes/snappy-<level>/constant/polyMesh, used by make_case.sh.
 #
-# -keepOrientation matters: without it gmshToFoam "fixes" ~25k thin near-wall hexes
-# that are already correctly oriented and turns them inside-out.
+# Grid family: every refinement level is defined relative to the background cell,
+# so shrinking baseCell by a constant ratio refines the whole mesh uniformly.
+# Presets use a cell-size ratio of 1.25 per level (1.25^3 ~ 2x cells). Celik et al.
+# (2008) recommend a ratio > 1.3 for GCI, so check 1.25 against the coarse/medium results.
 set -euo pipefail
+level=${1:?usage: make_mesh.sh <level> [nprocs]}
+np=${2:-8}
 
-declare -A FILE=([coarse]=g0_coarse [medium]=g1_medium [fine]=g2_fine [extrafine]=g3_extrafine)
-level=${1:?usage: make_mesh.sh coarse|medium|fine|extrafine}
-name=${FILE[$level]:?unknown level: $level}
+declare -A BASE=([coarse]=0.75 [medium]=0.60 [fine]=0.48)
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-case=$root/runs/meshes/pw-$level
-src=$root/mesh/cgnsGrids/$name.cgns
+stl=$root/runs/geometry/aircraft.stl
+[[ -f $stl ]] || { echo "missing $stl: run openfoam/scripts/make_stl.py first"; exit 1; }
 
-[[ -f $src ]] || { echo "missing $src"; exit 1; }
-mkdir -p "$case/system"
-cp "$FOAM_TUTORIALS"/incompressible/simpleFoam/pitzDaily/system/{controlDict,fvSchemes,fvSolution} "$case/system/"
-rm -rf "$case/constant/polyMesh"
-cd "$case"
-
-echo "== CGNS -> Gmsh"
-python3 "$root/openfoam/scripts/cgns_to_gmsh.py" "$src" "$name.msh" | tee log.cgns_to_gmsh
-
-echo "== gmshToFoam"
-gmshToFoam -keepOrientation "$name.msh" > log.gmshToFoam 2>&1
-rm -f "$name.msh"
-
-echo "== scale 0.75"
-transformPoints -scale 0.75 > log.transformPoints 2>&1
-
-echo "== patch types"
-b=constant/polyMesh/boundary
-for p in fuselage wing_star_upper wing_star_lower wing_star_tip \
-         stab_star_upper stab_star_lower stab_star_tip \
-         fin_star_port fin_star_star fin_star_tip; do
-    foamDictionary -entry "entry0/$p/type" -set wall "$b" > /dev/null 2>&1
-    foamDictionary -entry "entry0/$p/inGroups" -set "(aircraft)" "$b" > /dev/null 2>&1
-done
-foamDictionary -entry entry0/symmetry/type -set symmetry "$b" > /dev/null 2>&1
-for p in inlet outlet top bot rear; do
-    foamDictionary -entry "entry0/$p/inGroups" -set "(farfield)" "$b" > /dev/null 2>&1
-done
-
-echo "== checkMesh"
-checkMesh > log.checkMesh 2>&1 || true
-grep -E "cells:|bounding box|Max aspect|non-orthogonality Max|Max skewness|Failed|Mesh OK|\*\*\*" log.checkMesh
-if grep -qE "negative volume|incorrectly oriented|open cells" log.checkMesh; then
-    echo "!! fatal mesh errors, see $case/log.checkMesh"; exit 1
+case=$root/runs/meshes/snappy-$level
+if [[ ! -d $case/system ]]; then
+    mkdir -p "$case"
+    cp -r "$root/openfoam/mesh_template/system" "$case/"
 fi
+cd "$case"
+rm -rf constant processor* [1-9]* log.*
+mkdir -p constant/triSurface && cp "$stl" constant/triSurface/
+foamDictionary -entry numberOfSubdomains -set "$np" system/decomposeParDict > /dev/null 2>&1
+
+if [[ -n ${BASE[$level]:-} ]]; then
+    b=${BASE[$level]}
+    # domain: x -11.25..12, y 0..11.25, z -11.25..11.25 (system/blockMeshDict)
+    read -r nx ny nz < <(python3 -c "b=$b; print(round(23.25/b), round(11.25/b), round(22.5/b))")
+    for kv in "baseCell $b" "nx $nx" "ny $ny" "nz $nz"; do
+        foamDictionary -entry "${kv%% *}" -set "${kv#* }" system/meshParams > /dev/null 2>&1
+    done
+    echo "preset $level: baseCell $b m, background $nx x $ny x $nz"
+fi
+
+set +u   # RunFunctions uses unset variables
+. "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions"
+runApplication blockMesh
+runApplication surfaceFeatureExtract
+runApplication decomposePar -force
+runParallel snappyHexMesh -overwrite
+runApplication reconstructParMesh -constant
+rm -rf processor*
+
+checkMesh > log.checkMesh 2>&1 || true
+grep -E "cells:|Max aspect|non-orthogonality Max|Max skewness|Failed|Mesh OK|\*\*\*" log.checkMesh
+echo "prism layers (target / achieved / thickness %):"
+sed -n '/patch.*faces.*layers.*overall thickness/,/^$/p' log.snappyHexMesh | tail -2
 echo "Done: $case"

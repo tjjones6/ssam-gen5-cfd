@@ -1,0 +1,25 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 OpenFOAM template (v2312). Per-case values come from system/caseParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      turbulenceProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "$FOAM_CASE/system/caseParams"
+
+simulationType  RAS;
+
+RAS
+{
+    model           $model;
+    turbulence      on;
+    printCoeffs     on;
+}
+
+// ************************************************************************* //

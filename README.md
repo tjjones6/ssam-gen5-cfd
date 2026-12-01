@@ -4,8 +4,8 @@ Low-speed, high-angle-of-attack RANS validation of the **Sydney Standard Aerodyn
 
 | | OpenFOAM v2312 (ESI) | Cradle scFLOW |
 |---|---|---|
-| Mesher | snappyHexMesh (+ the paper's Pointwise grids via `fluentMeshToFoam`) | scFLOW built-in mesher |
-| Solver | `simpleFoam` (SIMPLEC, incompressible) | pressure-based, incompressible |
+| Mesher | snappyHexMesh (the paper's Pointwise grids did not converge in OpenFOAM, see Phase A) | scFLOW built-in mesher |
+| Solver | `simpleFoam` (SIMPLE, incompressible) | pressure-based, incompressible |
 | Models | SA, SST, realizable k-ε, k-ω SST-LM (transition) | SA, SST (+ SST-LM if available) |
 
 **Reference:** N. F. Giannelis, T. Bykerk, G. A. Vio, "A Generic Model for Benchmark Aerodynamic Analysis of Fifth-Generation High-Performance Aircraft," *Aerospace* 10(9), 746 (2023). Data: <https://zenodo.org/communities/ssam_gen5/>
@@ -23,7 +23,7 @@ See [`docs/project-plan.md`](docs/project-plan.md) for scope, success criteria a
 
 | Phase | What | Status |
 |---|---|---|
-| A | OpenFOAM on the paper's Fluent grid (SA, SST polar) | ☐ |
+| A | OpenFOAM on the paper's Pointwise grid | ✗ grid converts, but `simpleFoam` diverges ([decisions](docs/decisions.md)) |
 | B | snappyHexMesh grid family + GCI | ☐ |
 | C | OpenFOAM own-mesh polar (SA, SST) | ☐ |
 | D | scFLOW GCI + polar (SA, SST) | ☐ |
@@ -33,16 +33,22 @@ See [`docs/project-plan.md`](docs/project-plan.md) for scope, success criteria a
 ## Repository layout
 
 ```
-config/            case.toml (physics + reference values), grids.toml, experiment.toml
-docs/              project-plan.md, run-matrix.csv, decisions.md (dated log of choices)
-geometry/          Zenodo CAD/STL goes here (gitignored) — see geometry/README.md
-data/              Zenodo experimental data + paper meshes — see data/README.md
+docs/              the paper (PDF), decisions.md (dated log of choices)
+geometry/          Zenodo CAD: gen5_half.step, gen5_full.step (gitignored)
+mesh/              Zenodo paper grids: cgnsGrids/, fluentGrids/, pointwiseGrids/ (gitignored)
+experimentalData/  experimentalData.csv: wind-tunnel CL, CD, Cm (about load cell and CoG) with error bars
 openfoam/
-  template/        solver case template (placeholders filled per case)
-  mesh_template/   snappyHexMesh template
-  scripts/         ssamfoam.py (mesh/case/sweep generator), run_queue.sh
+  mesh_template/   snappyHexMesh setup; sizes in system/meshParams
+  template/        solver case; per-case values in system/caseParams (aoa, model, Uinf)
+  scripts/
+    make_stl.py      geometry/gen5_half.step -> runs/geometry/aircraft.stl (gmsh, symmetry cut removed, x0.75)
+    make_mesh.sh     snappyHexMesh grid: make_mesh.sh coarse|medium|fine
+    make_case.sh     one case: make_case.sh snappy-coarse SA 4
+    run_queue.sh     run a list of cases back to back (restart-safe)
+    coeffs.sh        CL, CD, CM of a case; -f to follow live
+    paper_grid/      Phase A: CGNS -> OpenFOAM converter for the paper's grids
 scflow/            setup notes + settings log (scFLOW projects stay local, gitignored)
-postprocessing/    collect.py, plot_polars.py, compute_gci.py, ssam_post/ (readers, GCI)
+postprocessing/    compare_exp.py: averaged coefficients vs experiment (+ plot)
 results/           committed: averaged-coefficient CSVs, GCI tables, figures
 report/            technical note
 runs/              all simulation output (gitignored, created by the scripts)
@@ -51,24 +57,25 @@ runs/              all simulation output (gitignored, created by the scripts)
 ## Quick start (WSL2 + OpenFOAM v2312)
 
 ```bash
-# 0. inputs (once): download from Zenodo into geometry/ and data/ — see their READMEs,
-#    then CHECK the axes in config/case.toml [geometry] against the STL.
+# 0. once: surface for snappyHexMesh (needs geometry/gen5_half.step and gmsh)
+python3 openfoam/scripts/make_stl.py
 
-# 1. mesh
-python3 openfoam/scripts/ssamfoam.py mesh --level medium --nprocs 8
-runs/meshes/snappy-medium/Allmesh
+# 1. mesh (~3 min for coarse on 8 threads)
+openfoam/scripts/make_mesh.sh coarse
 
-# 2. one case, or a whole phase from docs/run-matrix.csv
-python3 openfoam/scripts/ssamfoam.py case  --mesh snappy-medium --model SA --aoa 12
-python3 openfoam/scripts/ssamfoam.py sweep --phase C
-openfoam/scripts/run_queue.sh runs/queue_C.txt        # overnight; restart-safe
+# 2. a case, then run it (inside tmux for long runs)
+openfoam/scripts/make_case.sh snappy-coarse SA 4
+cd runs/cases/snappy-coarse/SA/a04 && ./Allrun          # logs in log.*
+openfoam/scripts/coeffs.sh runs/cases/snappy-coarse/SA/a04 -f    # watch CL/CD/CM
 
-# 3. post-process
-pip install -r postprocessing/requirements.txt
-python3 postprocessing/collect.py
-python3 postprocessing/plot_polars.py --series openfoam:snappy-medium:SA openfoam:snappy-medium:SST
-python3 postprocessing/compute_gci.py --code openfoam --family snappy --model SA
+# 3. several cases overnight: list case folders in a text file
+openfoam/scripts/run_queue.sh runs/queue.txt
+
+# 4. compare with the wind tunnel
+python3 postprocessing/compare_exp.py runs/cases/snappy-coarse/SA --plot results/snappy-coarse_SA.png
 ```
+
+Grid axes: x aft from the nose, y to starboard (symmetry plane y = 0), z up. The Zenodo geometry and grids are built for a 1.0 m aircraft; everything here is scaled to the 0.75 m wind-tunnel model so the paper's Table 1 reference values apply directly.
 
 Angle of attack is applied by rotating the freestream vector, so each mesh is built once and reused for every AoA and model. Forces are non-dimensionalised with the half-model reference area. Cm is taken about the CoG in Table 1 (positive nose-up).
 

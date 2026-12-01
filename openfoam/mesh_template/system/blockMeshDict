@@ -1,0 +1,38 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 snappyHexMesh template (v2312). Sizes come from system/meshParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "meshParams"
+
+// Far field ~50 mean chords from the aircraft, like the paper. Half model: y >= 0.
+scale 1;
+xmin -11.25; xmax 12; ymin 0; ymax 11.25; zmin -11.25; zmax 11.25;
+
+vertices
+(
+    ($xmin $ymin $zmin) ($xmax $ymin $zmin) ($xmax $ymax $zmin) ($xmin $ymax $zmin)
+    ($xmin $ymin $zmax) ($xmax $ymin $zmax) ($xmax $ymax $zmax) ($xmin $ymax $zmax)
+);
+
+blocks ( hex (0 1 2 3 4 5 6 7) ($nx $ny $nz) simpleGrading (1 1 1) );
+
+boundary
+(
+    inlet    { type patch; inGroups (farfield); faces ((0 4 7 3)); }
+    outlet   { type patch; inGroups (farfield); faces ((1 2 6 5)); }
+    bot      { type patch; inGroups (farfield); faces ((0 3 2 1)); }
+    top      { type patch; inGroups (farfield); faces ((4 5 6 7)); }
+    rear     { type patch; inGroups (farfield); faces ((3 7 6 2)); }
+    symmetry { type symmetry;                   faces ((0 1 5 4)); }
+);
+
+// ************************************************************************* //

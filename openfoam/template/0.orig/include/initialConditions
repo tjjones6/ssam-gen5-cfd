@@ -1,0 +1,17 @@
+// Freestream values shared by all fields. Grid axes: x aft (nose at 0), y starboard, z up.
+#include "$FOAM_CASE/system/caseParams"
+
+nu              1.46e-5;    // keep equal to constant/transportProperties
+flowVelocity    #eval{ vector($Uinf*cos(degToRad($aoa)), 0, $Uinf*sin(degToRad($aoa))) };
+pressure        0;
+
+// Spalart-Allmaras: nuTilda = 3 nu (fully turbulent freestream)
+nuTildaInf      #eval{ 3*$nu };
+
+// k-omega family. ASSUMPTION: Tu = 0.1 %, nut/nu = 1 (low-turbulence tunnel)
+turbIntensity   0.001;
+viscRatio       1;
+kInf            #eval{ 1.5*sqr($Uinf*$turbIntensity) };
+omegaInf        #eval{ $kInf/($nu*$viscRatio) };
+epsilonInf      #eval{ 0.09*$kInf*$omegaInf };
+nutKO           #eval{ $nu*$viscRatio };

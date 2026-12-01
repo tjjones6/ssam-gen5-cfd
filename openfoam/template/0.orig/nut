@@ -1,0 +1,38 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 OpenFOAM template (v2312). Per-case values come from system/caseParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      nut;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include        "include/initialConditions"
+
+dimensions      [0 2 -1 0 0 0 0];
+
+// Starting value only: every model recomputes nut from its own fields before iteration 1
+internalField   uniform $nutKO;
+
+boundaryField
+{
+    #includeEtc "caseDicts/setConstraintTypes"
+
+    farfield
+    {
+        type            calculated;
+        value           $internalField;
+    }
+
+    aircraft
+    {
+        type            nutUSpaldingWallFunction;    // valid at any y+
+        value           uniform 0;
+    }
+}
+
+// ************************************************************************* //

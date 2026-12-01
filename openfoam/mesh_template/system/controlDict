@@ -1,0 +1,28 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 snappyHexMesh template (v2312). Sizes come from system/meshParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     snappyHexMesh;
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         0;
+deltaT          1;
+writeControl    timeStep;
+writeInterval   1;
+writeFormat     binary;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+runTimeModifiable false;
+
+// ************************************************************************* //

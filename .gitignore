@@ -10,3 +10,9 @@ mesh/**/polyMesh/
 
 # Simulation output
 runs/
+
+# Geometry (© SSAM authors, distributed via Zenodo) and derived surfaces
+geometry/*.step
+geometry/*.stp
+*.stl
+*.geo_unrolled

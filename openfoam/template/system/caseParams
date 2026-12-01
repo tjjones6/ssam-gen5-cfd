@@ -1,0 +1,19 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 OpenFOAM template (v2312). Per-case values come from system/caseParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      caseParams;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Written by make_case.sh. These are the only values that differ between cases.
+aoa         4;                  // angle of attack [deg], positive nose-up
+model       SpalartAllmaras;    // SpalartAllmaras | kOmegaSST | realizableKE | kOmegaSSTLM
+Uinf        20;                 // freestream speed [m/s]
+
+// ************************************************************************* //

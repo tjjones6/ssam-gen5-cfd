@@ -1,0 +1,4 @@
+#!/bin/sh
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/CleanFunctions
+rm -rf 0 processor* postProcessing log.* [1-9]*
