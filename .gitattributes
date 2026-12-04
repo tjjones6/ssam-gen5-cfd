@@ -1,0 +1,2 @@
+# scFLOW settings files are read by Windows tools: keep them byte-for-byte
+*.sph -text

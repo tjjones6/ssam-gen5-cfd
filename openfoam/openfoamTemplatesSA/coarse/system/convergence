@@ -1,0 +1,54 @@
+// Stop the run once the forces have settled (included from system/controlDict).
+//
+// How OpenFOAM's "average" condition works (v2312 source, valueAverageBase):
+//   - it keeps a running average of the coefficient over ~`window` iterations;
+//   - delta = |current value - running average|  (an ABSOLUTE difference);
+//   - the condition is met once the window has filled and delta < tolerance.
+// All three conditions share groupID 1, so the run ends only when CL, CD and CM
+// are all within tolerance in the same iteration. Tolerances are about the size
+// of the wind-tunnel error bars, i.e. "fluctuations smaller than the measurement
+// uncertainty". Unsteady high-AoA cases may never meet this and run to endTime;
+// use the averaged values (postprocessing/compare_exp.py) for those.
+convergence
+{
+    type            runTimeControl;
+    libs            (utilityFunctionObjects);
+    timeStart       300;        // ignore the start-up transient
+    log             yes;        // print the averages each iteration
+
+    conditions
+    {
+        CL
+        {
+            type            average;
+            groupID         1;
+            functionObject  forceCoeffs1;
+            fields          (Cl);
+            tolerance       0.005;
+            window          200;
+            windowType      approximate;
+        }
+        CD
+        {
+            type            average;
+            groupID         1;
+            functionObject  forceCoeffs1;
+            fields          (Cd);
+            tolerance       0.0005;
+            window          200;
+            windowType      approximate;
+        }
+        CM
+        {
+            type            average;
+            groupID         1;
+            functionObject  forceCoeffs1;
+            fields          (CmPitch);
+            tolerance       0.002;
+            window          200;
+            windowType      approximate;
+        }
+    }
+
+    satisfiedAction end;
+}

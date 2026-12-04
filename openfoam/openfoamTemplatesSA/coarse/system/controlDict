@@ -33,6 +33,7 @@ runTimeModifiable true;
 functions
 {
     #include "forceCoeffs"
+    #include "convergence"
 
     residuals
     {
@@ -62,6 +63,8 @@ functions
         patches         (aircraft);
         writeControl    writeTime;
     }
+
+    #include "postFields"
 }
 
 // ************************************************************************* //

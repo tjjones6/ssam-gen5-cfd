@@ -5,7 +5,7 @@
 #
 #   openfoam/scripts/paper_grid/make_pw_mesh.sh coarse|medium|fine|extrafine
 #
-# Output: runs/meshes/pw-<level>/constant/polyMesh  (+ log.* files)
+# Output: simulations/grids/pointwise<Level>/constant/polyMesh  (+ log.* files)
 #
 # Steps: CGNS -> Gmsh v2.2 (cgns_to_gmsh.py) -> gmshToFoam -keepOrientation
 #        -> scale 0.75 (the grids are built for a 1.0 m aircraft; the wind-tunnel
@@ -20,8 +20,8 @@ level=${1:?usage: make_pw_mesh.sh coarse|medium|fine|extrafine}
 name=${FILE[$level]:?unknown level: $level}
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
-case=$root/runs/meshes/pw-$level
-src=$root/mesh/cgnsGrids/$name.cgns
+case=$root/simulations/grids/pointwise${level^}
+src=$root/grids/cgnsGrids/$name.cgns
 
 [[ -f $src ]] || { echo "missing $src"; exit 1; }
 mkdir -p "$case/system"

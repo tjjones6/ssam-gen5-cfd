@@ -4,11 +4,12 @@
 #   openfoam/scripts/make_mesh.sh <level> [nprocs]       e.g.  make_mesh.sh coarse 8
 #
 # <level>  coarse | medium | fine   (preset background cell size, see below)
-#          or any other name: the mesh is built from openfoam/mesh_template as-is,
-#          so you can edit runs/meshes/snappy-<name>/system/meshParams and rerun.
+#          or any other name: the mesh is built from openfoam/snappyMeshTemplate as-is,
+#          so you can edit simulations/grids/snappy<Name>/system/meshParams and rerun.
 #
-# Needs runs/geometry/aircraft.stl (run openfoam/scripts/make_stl.py once).
-# Output: runs/meshes/snappy-<level>/constant/polyMesh, used by make_case.sh.
+# Needs geometry/aircraft.stl (run openfoam/scripts/make_stl.py once).
+# Output: simulations/grids/snappy<Level>/constant/polyMesh  (coarse -> snappyCoarse),
+#         used by make_case.sh.
 #
 # Grid family: every refinement level is defined relative to the background cell,
 # so shrinking baseCell by a constant ratio refines the whole mesh uniformly.
@@ -21,13 +22,13 @@ np=${2:-8}
 declare -A BASE=([coarse]=0.75 [medium]=0.60 [fine]=0.48)
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-stl=$root/runs/geometry/aircraft.stl
+stl=$root/geometry/aircraft.stl
 [[ -f $stl ]] || { echo "missing $stl: run openfoam/scripts/make_stl.py first"; exit 1; }
 
-case=$root/runs/meshes/snappy-$level
+case=$root/simulations/grids/snappy${level^}
 if [[ ! -d $case/system ]]; then
     mkdir -p "$case"
-    cp -r "$root/openfoam/mesh_template/system" "$case/"
+    cp -r "$root/openfoam/snappyMeshTemplate/system" "$case/"
 fi
 cd "$case"
 rm -rf constant processor* [1-9]* log.*

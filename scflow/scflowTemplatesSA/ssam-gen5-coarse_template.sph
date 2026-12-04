@@ -1,0 +1,375 @@
+﻿SDAT
+SCFLOW
+ 1  0  0  UTF-8
+% PreVersion : 5226.20301.20260611
+% Date : 2026/12/02 21:52:31
+GPH
+ssam-gen5-coarse_template.gph
+FPH
+ssam-gen5-coarse_template
+RPH
+ssam-gen5-coarse_template
+ETCO
+ssam-gen5-coarse_template
+/
+ICONO    0
+IPHAS    0
+/
+#
+TM_CYCLE
+    2000
+#
+TM_CYCLE_PROG
+    steady
+#
+EQUA
+ MOM    1
+ PC     1
+ ENERGY 0
+ TURB   1
+ VOF    0
+ RADI   0
+ CONC   0
+ CAVI   0
+ ELEC   0
+ LQFM   0
+ FVF    0
+ PBE    0
+ COMB   0
+/
+#
+TBTY
+    10
+#
+BASI
+    101325 273.15 0
+#
+PROPERTY
+    1 general air(incompressible/20C)
+      fluid
+        density
+          incompressible
+            1.206
+        viscosity
+          value
+            1.761e-05
+        specific_heat
+          value
+            1007
+        heat_conductivity
+          value
+            0.0256
+      /
+/
+#
+PART_MATERIAL
+  Zone1.Cells air(incompressible/20C)
+/
+#
+INIT
+% @InitialDefaultK
+  TURK
+    1e-05 0
+% InitialStreamwiseVelocity
+  VELX
+    20 -1
+      FluidRegion
+/
+% InitialTransverseVelocity
+  VELZ
+    0 -1
+      FluidRegion
+/
+/
+#
+BC_FLOWIO
+  velocityInlet
+    velocity
+    VELX 20
+    VELY 0
+    VELZ 0
+    EVSR 3
+/
+    Zone1.ZoneBC.inlet
+    Zone1.ZoneBC.bot
+/
+  pressureOutlet
+    pressure
+    PRES 0
+    RVSW 2
+    EVSR 3
+/
+    Zone1.ZoneBC.outlet
+    Zone1.ZoneBC.top
+/
+/
+#
+BC_STRESS
+  @DefaultStressBC
+    function_type
+      loglaw
+    wall_speed_type
+      ale
+/
+    @UNDEFINEDMOM
+/
+  noSlip
+    function_type
+      loglaw
+    wall_speed_type
+      ale
+/
+    Zone1.ZoneBC.aircraft
+/
+  freeSlip
+    function_type
+      freeslip
+    wall_speed_type
+      ale
+/
+    Zone1.ZoneBC.rear
+/
+  @SymmetricalBoundary_WallStress
+    function_type
+      freeslip
+/
+    Zone1.ZoneBC.symmetry
+/
+/
+#
+AVERAGE_FIELD
+  2  -1   1
+      DENS 1
+      NDMQ 1
+      PRES 1
+      QVAL 1
+      ROTV 1
+      VELO 1
+/
+      USTR 1
+      YPLS 1
+/
+  0
+    100:L
+#
+GFIL
+    0:L 0
+#
+FOUT
+    USTR   1
+    WLSS   1
+    YPLS   1
+/
+#
+FOUT_OPTION
+/
+#
+VOUT
+    MACH   1
+    NDMQ   1
+    PRES   1
+    QVAL   1
+    ROTV   1
+    TPRS   1
+    VELO   1
+/
+#
+AVERAGE_FIELD_OPTION
+/
+#
+INFO_REGION
+    LFileRegion@1
+    YPLS  0
+    1  1
+       area
+    1:L
+       Zone1.ZoneBC.aircraft
+/
+/
+#
+INFO_BASIC
+/
+#
+INFO_FLOWRATE_SIGNED
+        1:L
+         Zone1.ZoneBC.bot
+         Zone1.ZoneBC.inlet
+         Zone1.ZoneBC.rear
+         Zone1.ZoneBC.top
+/
+#
+INFO_SURF_FORCE
+    SurfForce
+    1:L
+    1 1 1
+       Zone1.ZoneBC.aircraft
+/
+/
+#
+INFO_SURF_MOMENT
+    SurfMoment
+    1:L
+    0.4385 0 0
+    1 1 1 1
+       Zone1.ZoneBC.aircraft
+/
+    0 1 0
+/
+#
+RFIL
+  0:L
+  save_old_data
+    1
+  delete_timing
+    0
+/
+#
+INFO_ANGULAR_MOMENTUM
+/
+#
+INFO_YPLUS
+    1:L
+    Zone1.ZoneBC.aircraft
+/
+#
+INFO_AERODYNAMIC_COEFFICIENT
+    AeroCoef
+    1:L
+    1.206 20 0.05455 0.2265
+    AeroCoefDragCoefAxis_1
+    AeroCoefLiftCoefAxis_1
+    @ReferencePoint_0
+       Zone1.ZoneBC.aircraft
+    /
+/
+#
+LOOP_INFORMATION
+    cmd_next 1
+    cmd_info_basic_fr 1
+    cmd_info_basic_mm 1
+    cmd_info_basic_yps 1
+    cmd_info_region 1
+/
+#
+UNDR
+/
+#
+NEXT
+/
+#
+LOOP_EQUATION
+/
+#
+SOLV
+    MOM 2 200 0.0001
+    PC 3 400 0.0001
+    ENERGY 7 400 0.0001
+    TURB 2 200 0.0001
+    CONC 7 400 0.0001
+    VOF 2 200 0.0001
+    CAVI 2 200 0.0001
+    RADI 2 10 0.0001
+    ELEC 7 400 0.0001
+    LQFM 2 400 0.0001
+    FVF 2 200 0.0001
+    PBE 2 200 0.0001
+    COMB 2 200 0.0001
+/
+#
+SOLI
+    40 1
+    MOM 2 200 0.0001
+    PC 3 400 0.0001
+    ENERGY 7 400 0.0001
+    TURB 2 200 0.0001
+    CONC 7 400 0.0001
+    VOF 2 200 0.0001
+    CAVI 2 200 0.0001
+    RADI 2 10 0.0001
+    ELEC 7 400 0.0001
+    LQFM 2 200 0.0001
+    FVF 2 200 0.0001
+    PBE 2 200 0.0001
+    COMB 2 200 0.0001
+/
+#
+UPWD
+    MOM 3
+    TURB 3
+/
+#
+PFIX
+/
+#
+STED
+    VELX   1 1e-06
+    VELY   1 1e-06
+    VELZ   1 1e-06
+    PRES   1 1e-06
+    TURK   1 1e-06
+/
+#
+STED_INFO
+  AeroCoef_StedInfo
+    start_cycle
+      50
+    naverage
+      1
+    eps
+      0.001
+    check_interval
+      1
+    method
+      1
+    ref_label
+      AeroCoef
+  /
+  INFO_AERODYNAMIC_COEFFICIENT
+    drag_coefficient
+/
+#
+GEOMETRY
+  element_center
+    3
+/
+#
+EQUA_START
+    MOM   1
+    ENERGY   1
+    TURB   1
+    CONC   1
+/
+#
+TBCN
+  TBYMAX  100000
+/
+#
+TBTY_OPTION
+    awf_calculation_method
+        awf_adaptive
+/
+#
+GPH_OPTION
+  part_fe0108
+    1
+  volume_region_fe0109
+    1
+  surface_region_fe0110
+    1
+/
+#
+REF_POINT
+    @ReferencePoint_0 0.4385 0 0
+/
+#
+REF_FACE
+/
+#
+REF_AXIS
+  AeroCoefDragCoefAxis_1
+    0.4385 0 0 1 0 0
+  AeroCoefLiftCoefAxis_1
+    0.4385 0 0 0 0 1
+/
+#
+GOGO

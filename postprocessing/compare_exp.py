@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Compare OpenFOAM force coefficients with the SSAM-Gen5 wind-tunnel data.
 
-    python3 postprocessing/compare_exp.py runs/cases/snappy-coarse/SA [more case groups ...]
-    python3 postprocessing/compare_exp.py runs/cases/snappy-coarse/SA --avg 500 --plot out.png
+    python3 postprocessing/compare_exp.py simulations/cases/spalartAllmaras/openfoamCoarse [more ...]
+    python3 postprocessing/compare_exp.py simulations/cases/spalartAllmaras/openfoamCoarse \
+        --avg 500 --plot results/openfoamCoarse_SA.png
 
-Each case group holds AoA folders (a04, am05, a12.5 ...). For every case the
+Each case group holds OpenFOAM AoA folders (a04, am05, a12.5 ...). For every case the
 coefficients are averaged over the last --avg iterations, and the experimental
 CL, CD, Cm (about the CoG) are linearly interpolated to the same AoA.
 Also prints how much CL moved over the averaging window as a convergence check.
@@ -59,7 +60,7 @@ def main():
 
     results = {}
     for g in args.groups:
-        label = os.path.relpath(g, os.path.join(ROOT, "runs", "cases")) if os.path.isabs(g) else g
+        label = os.path.relpath(g, os.path.join(ROOT, "simulations", "cases")) if os.path.isabs(g) else g
         print(f"\n== {label}   (mean of last {args.avg} iterations; experiment interpolated to the same AoA)")
         print(f"{'AoA':>6} {'iters':>6} | {'CL':>7} {'exp':>7} {'diff':>7} | {'CD':>7} {'exp':>7} {'diff%':>6} |"
               f" {'CM':>7} {'exp':>7} {'diff':>7} | CL band")

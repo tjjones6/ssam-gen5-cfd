@@ -1,28 +1,43 @@
 #!/usr/bin/env bash
-# Create one simulation case from openfoam/template.
+# Create one steady RANS case (simpleFoam) from an OpenFOAM template.
 #
-#   openfoam/scripts/make_case.sh <mesh> <model> <aoa>
-#   openfoam/scripts/make_case.sh snappy-coarse SA 4
-#   openfoam/scripts/make_case.sh snappy-coarse SST -5
+#   openfoam/scripts/make_case.sh <level> <model> <aoa>
+#   openfoam/scripts/make_case.sh coarse SA 4
+#   openfoam/scripts/make_case.sh coarse SA -5
 #
-# <mesh>  a folder in runs/meshes/ (snappy-<level> from make_mesh.sh)
+# <level> mesh level: uses simulations/grids/snappy<Level> (from make_mesh.sh)
 # <model> SA | SST | RKE | SSTLM
 # <aoa>   angle of attack in degrees (may be negative or decimal)
 #
-# Result: runs/cases/<mesh>/<model>/a<AoA>   (a04, a12.5, am05)
-# The mesh is symlinked, not copied. Run the case with its ./Allrun.
+# Template: openfoam/openfoamTemplates<model>/<level>   e.g. openfoamTemplatesSA/coarse
+# Result:   simulations/cases/<model folder>/openfoam<Level>/a<AoA>
+#           e.g. simulations/cases/spalartAllmaras/openfoamCoarse/a04  (also a12.5, am05)
+# The mesh is copied (not symlinked: Windows ParaView can't follow WSL symlinks).
+# Run the case with its ./Allrun.
 set -euo pipefail
 
-mesh=${1:?usage: make_case.sh <mesh> <model> <aoa>}
-model=${2:?usage: make_case.sh <mesh> <model> <aoa>}
-aoa=${3:?usage: make_case.sh <mesh> <model> <aoa>}
+usage="usage: make_case.sh <level> <model> <aoa>"
+level=${1:?$usage}
+model=${2:?$usage}
+aoa=${3:?$usage}
 
+# OpenFOAM model name (written to system/caseParams); the case folder is the same name,
+# lower camelCase: SpalartAllmaras -> spalartAllmaras
 declare -A FOAM_MODEL=([SA]=SpalartAllmaras [SST]=kOmegaSST [RKE]=realizableKE [SSTLM]=kOmegaSSTLM)
 foam_model=${FOAM_MODEL[$model]:?unknown model "$model" (use SA, SST, RKE or SSTLM)}
+model_dir=${foam_model,}
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-mesh_dir=$root/runs/meshes/$mesh/constant/polyMesh
-[[ -d $mesh_dir ]] || { echo "no mesh at $mesh_dir (run make_mesh.sh first)"; exit 1; }
+mesh_dir=$root/simulations/grids/snappy${level^}/constant/polyMesh
+[[ -d $mesh_dir ]] || { echo "no mesh at $mesh_dir (run make_mesh.sh $level first)"; exit 1; }
+
+template=$root/openfoam/openfoamTemplates$model/$level
+if [[ ! -d $template ]]; then
+    echo "no template at $template"
+    echo "create it from an existing one, e.g.:"
+    echo "  cp -r openfoam/openfoamTemplatesSA/coarse $template"
+    exit 1
+fi
 
 # folder name: 4 -> a04, 12.5 -> a12.5, -5 -> am05
 mag=${aoa#-}
@@ -30,17 +45,17 @@ whole=${mag%%.*}; frac=${mag#"$whole"}
 tag=$(printf "%02d%s" "$((10#$whole))" "$frac")
 [[ $aoa == -* ]] && name="am$tag" || name="a$tag"
 
-case_dir=$root/runs/cases/$mesh/$model/$name
+case_dir=$root/simulations/cases/$model_dir/openfoam${level^}/$name
 if [[ -e $case_dir ]]; then
     echo "already exists: $case_dir"; exit 1
 fi
 
 mkdir -p "$(dirname "$case_dir")"
-cp -r "$root/openfoam/template" "$case_dir"
-ln -s "$mesh_dir" "$case_dir/constant/polyMesh"
+cp -r "$template" "$case_dir"
+cp -r "$mesh_dir" "$case_dir/constant/polyMesh"
 
 cd "$case_dir"
 foamDictionary -entry aoa   -set "$aoa"        system/caseParams > /dev/null 2>&1
 foamDictionary -entry model -set "$foam_model" system/caseParams > /dev/null 2>&1
 
-echo "Created $case_dir  (mesh=$mesh, model=$foam_model, aoa=$aoa)"
+echo "Created $case_dir  (mesh=snappy${level^}, model=$foam_model, aoa=$aoa)"

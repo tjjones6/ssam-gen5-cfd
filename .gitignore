@@ -1,18 +1,25 @@
-# Mesh files
+# Mesh files (Zenodo paper grids in grids/, CGNS exports)
 *.cgns
 *.cas
 *.msh
 *.pw
-mesh/**/polyMesh/
 
-# Windows download metadata
-*:Zone.Identifier
+# Simulation meshes, cases and logs (large; rebuilt by the scripts)
+simulations/
 
-# Simulation output
-runs/
+# scFLOW project, mesh, result and restart files (>100 MB; keep the .sph settings only)
+*.pph
+*.gph
+*.fph
+*.rph
 
 # Geometry (© SSAM authors, distributed via Zenodo) and derived surfaces
 geometry/*.step
 geometry/*.stp
 *.stl
 *.geo_unrolled
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+*:Zone.Identifier

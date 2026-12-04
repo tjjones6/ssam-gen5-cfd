@@ -58,13 +58,8 @@ SIMPLE
     // Extra pressure corrections for non-orthogonal faces (~148k > 70 deg here)
     nNonOrthogonalCorrectors 1;
 
-    // Stop when every initial residual drops below its tolerance
-    residualControl
-    {
-        p                   1e-5;
-        U                   1e-6;
-        "(nuTilda|k|omega|epsilon)" 1e-6;
-    }
+    // No residualControl: residuals stall at ~1e-5..1e-6 on this geometry, so the
+    // run stops on settled forces instead (system/convergence).
 }
 
 potentialFlow
