@@ -8,12 +8,12 @@
 // are all within tolerance in the same iteration. Tolerances are about the size
 // of the wind-tunnel error bars, i.e. "fluctuations smaller than the measurement
 // uncertainty". Unsteady high-AoA cases may never meet this and run to endTime;
-// use the averaged values (postprocessing/compare_exp.py) for those.
+// use the averaged values (postprocessing/compare_exp_cfd.py) for those.
 convergence
 {
     type            runTimeControl;
     libs            (utilityFunctionObjects);
-    timeStart       300;        // ignore the start-up transient
+    timeStart       1000;        // ignore the start-up transient
     log             yes;        // print the averages each iteration
 
     conditions
@@ -25,7 +25,7 @@ convergence
             functionObject  forceCoeffs1;
             fields          (Cl);
             tolerance       0.005;
-            window          200;
+            window          500;
             windowType      approximate;
         }
         CD
@@ -35,7 +35,7 @@ convergence
             functionObject  forceCoeffs1;
             fields          (Cd);
             tolerance       0.0005;
-            window          200;
+            window          500;
             windowType      approximate;
         }
         CM
@@ -45,7 +45,7 @@ convergence
             functionObject  forceCoeffs1;
             fields          (CmPitch);
             tolerance       0.002;
-            window          200;
+            window          500;
             windowType      approximate;
         }
     }

@@ -21,7 +21,7 @@ name=${FILE[$level]:?unknown level: $level}
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 case=$root/simulations/grids/pointwise${level^}
-src=$root/grids/cgnsGrids/$name.cgns
+src=$root/paperGrids/cgnsGrids/$name.cgns
 
 [[ -f $src ]] || { echo "missing $src"; exit 1; }
 mkdir -p "$case/system"

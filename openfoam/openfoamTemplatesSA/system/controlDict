@@ -16,7 +16,7 @@ application     simpleFoam;
 startFrom       latestTime;     // restart-safe
 startTime       0;
 stopAt          endTime;
-endTime         1000;
+endTime         3000;
 deltaT          1;
 
 writeControl    timeStep;

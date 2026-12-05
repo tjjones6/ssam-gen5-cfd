@@ -9,7 +9,9 @@
 # <model> SA | SST | RKE | SSTLM
 # <aoa>   angle of attack in degrees (may be negative or decimal)
 #
-# Template: openfoam/openfoamTemplates<model>/<level>   e.g. openfoamTemplatesSA/coarse
+# Template: openfoam/openfoamTemplates<model>   e.g. openfoamTemplatesSA. One template serves
+#           every mesh level, so the grids differ only in the mesh (needed for the GCI).
+#           Parallel processes: numberOfSubdomains in its system/decomposeParDict (4; see benchmark_np.sh).
 # Result:   simulations/cases/<model folder>/openfoam<Level>/a<AoA>
 #           e.g. simulations/cases/spalartAllmaras/openfoamCoarse/a04  (also a12.5, am05)
 # The mesh is copied (not symlinked: Windows ParaView can't follow WSL symlinks).
@@ -31,11 +33,11 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 mesh_dir=$root/simulations/grids/snappy${level^}/constant/polyMesh
 [[ -d $mesh_dir ]] || { echo "no mesh at $mesh_dir (run make_mesh.sh $level first)"; exit 1; }
 
-template=$root/openfoam/openfoamTemplates$model/$level
+template=$root/openfoam/openfoamTemplates$model
 if [[ ! -d $template ]]; then
     echo "no template at $template"
-    echo "create it from an existing one, e.g.:"
-    echo "  cp -r openfoam/openfoamTemplatesSA/coarse $template"
+    echo "create it from an existing one (make_case.sh sets the model in system/caseParams), e.g.:"
+    echo "  cp -r openfoam/openfoamTemplatesSA $template"
     exit 1
 fi
 

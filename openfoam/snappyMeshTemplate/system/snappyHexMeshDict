@@ -24,15 +24,18 @@ geometry
     nearBody { type searchableBox; min (-0.05 0 -0.10); max (1.00 0.40 0.25); }
     wake     { type searchableBox; min (-0.20 0 -0.25); max (1.80 0.60 0.40); }
     sphere   { type searchableSphere; centre (0.40 0 0.05); radius 1.5; }
+
+    // medium/fine only: coarse level-9 surface (make_mesh.sh writes this file)
+    #sinclude "extraGeometry"
 }
 
 castellatedMeshControls
 {
     maxLocalCells       2000000;
-    maxGlobalCells      8000000;
+    maxGlobalCells      20000000;   // a cap, not a target: snappy stops refining silently if hit (fine peaks ~7M)
     minRefinementCells  10;
     maxLoadUnbalance    0.10;
-    nCellsBetweenLevels 3;
+    nCellsBetweenLevels $nBetween;
 
     features ( { file "aircraft.eMesh"; level $edgeLevel; } );
 
@@ -44,13 +47,16 @@ castellatedMeshControls
             patchInfo { type wall; }
         }
     }
-    resolveFeatureAngle 30;
+    resolveFeatureAngle $featureAngle;
 
     refinementRegions
     {
         nearBody { mode inside; levels ((1e15 $nearLevel)); }
         wake     { mode inside; levels ((1e15 $wakeLevel)); }
         sphere   { mode inside; levels ((1e15 $sphereLevel)); }
+
+        // medium/fine only: keep level 9 wherever coarse had it (make_mesh.sh writes this file)
+        #sinclude "extraRegions"
     }
 
     locationInMesh (3 3 3);

@@ -71,3 +71,155 @@ Simulation output moved from `runs/` to `simulations/` (gitignored):
 scFLOW), `simulations/cases/<model>/<solver><Level>/a<AoA>`. Templates live in
 `openfoam/openfoamTemplates<Model>/<level>`, `openfoam/snappyMeshTemplate` and
 `scflow/scflowTemplates<Model>`.
+
+## 2026-12-03: snappyHexMesh grid family (r = 4/3) and 6 processes
+
+**Ratio.** The presets used r = 1.25 (baseCell 0.75 / 0.60 / 0.48). Celik et al. (2008) recommend
+r > 1.3 for the GCI, so the family is now r = 4/3: baseCell 0.75 / 0.5625 / 0.421875
+(~0.93M / 2.2M / 5.2M cells). snappyCoarse is unchanged. Rounding nx, ny, nz makes the background
+cells up to 2% non-cubic, so the GCI uses r from the actual cell counts.
+
+**What stays fixed.** STL, domain, refinement regions and refinement levels. Every cell size is
+baseCell / 2^level, so one number refines the whole mesh.
+
+**What is scaled per level** (otherwise finer grids would not be geometrically similar):
+- Prism layers. With 5 layers on every level the stack would shrink to 75% and 56% of the coarse
+  thickness. Medium uses 7 × 1.147 and fine 9 × 1.108 (finalLayer 0.4 relative), keeping the
+  stack within 3% of coarse while the first cell shrinks to 0.68× and 0.51×.
+- nCellsBetweenLevels 3 / 4 / 5 (was fixed at 3), so transition zones keep their physical size.
+
+An xcoarse preset (baseCell 1.0, ~0.4M cells, 4 × 1.275 layers, nCellsBetweenLevels 2) gives
+scFLOW Student a second grid under its 1M limit.
+
+**Grid-study angles:** 5°, 15°, 25°, replacing 4°, 12°, 24° to reuse the 5° coarse sweep of both codes.
+
+**Checks per level before running cases:** cell count, prism-layer coverage (coarse: 4.26 of 5
+layers, 89% of target thickness), max non-orthogonality (coarse 64.9°), number of skewed faces
+(coarse 4). y+ falls with refinement, so the wall function works at a different point on each
+grid; OpenFOAM keeps nutUSpaldingWallFunction (valid at any y+) on all levels.
+
+**Processes:** meshing and solving default to 6 of the 8 hardware threads, leaving the
+machine usable during runs. The solver template's decomposeParDict is set to 6.
+
+**Correction, same day: scale resolveFeatureAngle too.** The first snappyMedium build (fixed
+`resolveFeatureAngle 30`) had 1,925,945 cells, an effective ratio of only 1.275. snappyHexMesh
+refines a surface cell to surfMax (level 9) when the surface turns by more than that angle
+inside the cell, and smaller cells see less turning. Level-9 faces covered 72.4% of the aircraft
+area on coarse but 61.6% on medium, so ~10% of the surface had 2.2 mm faces on medium against
+1.46 mm on coarse: locally coarser, which breaks the grid study. Fix: the angle scales with
+baseCell (40° / 30° / 22.5° / 16.875° for xcoarse / coarse / medium / fine), which keeps the
+same physical curvature threshold. Coarse is unchanged (expanded snappyHexMeshDict identical),
+so no coarse case is rerun. Quality of that first medium build was fine: non-orthogonality
+64.9°, 5 skewed faces (max 5.3), 5.41 of 7 layers, 86.4% of target thickness.
+
+**Second correction: explicit level-9 region for medium and fine.** Rebuilt with the 22.5° angle,
+snappyMedium had 1,973,259 cells and level 9 on 64.7% of the aircraft area (coarse 72.4%).
+Matching each medium face to the nearest coarse face: 10.0% of the area was still at level 8 where
+coarse had level 9, mostly the aft wing (x = 0.45–0.6 m, local thickness ~8.5 mm, so not a cell
+spanning both wing surfaces). snappyHexMesh's automatic surface refinement (curvature test plus
+buffer propagation) does not scale with the cell size on this geometry. Fix: the coarse level-9
+surface is written to `geometry/aircraftL9.stl` (`coarse_l9_surface.py`) and medium and fine
+refine to level 9 within 2.2 mm of it (one medium level-8 cell). Their own automatic refinement
+still applies on top. Coarse is unchanged (template expands identically without the optional
+`extraGeometry` / `extraRegions` files). The scaled angle is kept, as it still moves the
+automatic refinement in the right direction.
+
+**Accepted snappyMedium (third build).** 2,378,673 cells, effective ratio
+(2378673 / 929061)^(1/3) = 1.37. Level 9 on 86.1% of the aircraft area; 0.1% of the area is
+locally coarser than coarse. 5.68 of 7 layers, 89.4% of target thickness (coarse 89.2%).
+Non-orthogonality 65.0°, 5 skewed faces (max 5.2), 1 face below snappyHexMesh's tet-quality
+threshold (checkMesh passes it). Refinement is now monotone but not uniform: ~14% of the surface
+went from level 8 on coarse (2.93 mm) to level 9 on medium (1.10 mm), a local ratio of 2.7 rather
+than 1.33, because medium's own level-9 buffer zone wraps around the coarse level-9 region. The
+GCI therefore uses the global ratio from cell counts (Celik et al. 2008, h = (V/N)^(1/3)), as is
+usual for unstructured meshes. Because of that buffer growth, fine takes its level-9 region from
+medium, not from coarse (`level9_surface.py`, chained in `make_mesh.sh`).
+
+## 2026-12-04: medium SA sweep done; maxGlobalCells raised for fine
+
+Medium changes the coefficients by at most 0.023 in CL, 1.7% in CD and 0.010 in CM (30°), and
+by almost nothing below 10°, so the disagreement with experiment (low-angle drag 11–23% low,
+CM offset −0.02) is not a grid effect (`results/coarse_medium_SA.png`). Medium a10 has a larger
+CL swing (0.020 over the last 200 iterations) than coarse, so fine is also run at 10°.
+Before building fine, `maxGlobalCells` in the snappyHexMesh template was raised from 8M to 20M:
+medium peaked at 2.58M during refinement and fine is expected to peak near 7M. snappyHexMesh
+stops refining without an error when the cap is reached, which would quietly break the family.
+Coarse and medium never came near 8M, so they are unchanged.
+
+## 2026-12-04: snappyFine accepted
+
+5,601,536 cells (peak 6.22M during refinement, well under the new 20M cap), effective ratio
+1.33 over medium (1.37 medium over coarse), so both steps meet Celik's r > 1.3. Level 9 covers
+93.7% of the aircraft area and only 0.1% is locally coarser than medium. Max non-orthogonality
+65.0°, 3 highly skewed faces (max 6.8), 0 illegal faces. Layers: 6.91 of 9 on average, 87.1% of
+the target thickness (coarse 4.26/5 at 89.2%, medium 5.68/7 at 89.4%). Total layer thickness is
+1.77 mm against 1.95–2.01 mm on medium and coarse: the layer coverage falls slightly as the
+layers get thinner, a small departure from geometric similarity to keep in mind if the GCI
+shows odd convergence. Fine SA cases: 5°, 10°, 15°, 25°.
+
+## 2026-12-04: grid-study angles run to a fixed 2000 iterations
+
+The convergence check (CL tolerance 0.005) is loose enough to stop runs that are still drifting
+by more than the grid effect: at 25° coarse stopped at 507 iterations with CM still rising,
+and medium stopped at 1219 with CL and CM still rising about 0.001 and 0.0005 per 100
+iterations, while fine kept going. At 5° the grid changes were smaller than the iteration
+noise. For the GCI, coarse and medium at 5°, 15° and 25° are continued from their last
+time to 2000 iterations with the convergence check disabled (`continue_cases.sh`), and all
+grids are compared over the same last 500 iterations (`grid_convergence.py --avg 500`). Fine at 5° and
+15° is extended too if the coarse/medium results show it is needed.
+
+## 2026-12-04: solver runs on 4 processes
+
+`benchmark_np.sh` (medium mesh, 5°, iterations 20–60) gave about 5.1 s/iteration for 4, 6 and
+8 processes with 8 logical CPUs in WSL, and 5.35 s/iteration for both 4 and 8 with all 16
+threads (8 physical cores) available. simpleFoam is limited by memory bandwidth (two channels
+of DDR4-3200) on this laptop, not by cores, so the case template now uses 4 processes: same
+speed, less memory and heat, and the rest of the machine stays usable. Process count does not
+change the converged solution, so earlier runs on 6 or 8 processes are unaffected.
+
+## 2026-12-05: first GCI results (SA, 2000 iterations, mean of last 500)
+
+Iterative noise is now ~10x smaller than before (CL ±0.0002–0.0013). Coarse / medium / fine:
+- 5°: grid-converged. CL 0.2838 / 0.2818 / 0.2819 (spread 0.7%), CD 0.0485 / 0.0485 / 0.0483
+  (0.4%), CM 0.0284 / 0.0287 / 0.0288 (p 3.4, GCI 0.3%).
+- 25°: CL and CD converge monotonically with p ≈ 2.3–2.6, close to the scheme's formal order
+  2; GCI 0.5% (CL) and 0.3% (CD).
+- CM at 15° and 25° does not converge: 0.0923 / 0.0939 / 0.0964 and 0.1163 / 0.1220 / 0.1272,
+  steps that do not shrink (p ≈ 0.2 at 25°), moving away from the experiment (0.089, 0.115).
+  Fine CM had levelled off (±0.0002), so this is a grid effect, not iteration noise.
+Caveat: fine a15 and a25 have 1054 and 1472 iterations, not 2000, and their CL/CD were still
+creeping up by ~0.001 per 150 iterations, so their 15°/25° CL/CD values are provisional.
+Candidates for the CM trend: mean y+ falls 13.4 → 10.9 → 9.3 at 25° (all in the buffer layer,
+where the Spalding wall function blends), and flow features away from the surface refinement.
+
+## 2026-12-05: final SA grid study (all grids 2000 iterations, mean of last 500)
+
+Fine a15 and a25 were extended to 2000 iterations as well, so every grid now has the same
+treatment (`results/grid_convergence_SA.csv`, `.png`; `postprocessing/grid_convergence.py`).
+This supersedes the provisional 25° CL/CD numbers in the previous entry: with the extra fine
+iterations their order dropped from ≈2.5 to 1.4 (CL) and 0.5 (CD).
+
+| AoA | CL (coarse / medium / fine) | CD | CM |
+|---|---|---|---|
+| 5° | 0.2838 / 0.2818 / 0.2819, spread 0.7% | 0.0485 / 0.0485 / 0.0483, spread 0.4% | 0.0284 / 0.0287 / 0.0288, GCI 0.3% (p 3.4) |
+| 15° | 0.9030 / 0.9033 / 0.9012, spread 0.2% | 0.2508 / 0.2490 / 0.2481, GCI 0.8% (p 1.7) | 0.0923 / 0.0939 / 0.0969, diverging, spread 4.8% |
+| 25° | 1.3092 / 1.3222 / 1.3300, GCI 1.5% (p 1.4) | 0.6086 / 0.6114 / 0.6137, GCI 3.2% (p 0.5) | 0.1163 / 0.1220 / 0.1275, not converging (p 0.16), spread 8.8% |
+
+"Spread" is (max − min) / fine where the grid changes are within the iteration noise or the
+convergence is not monotonic. Conclusions: CL and CD are grid-converged to within ~1% at 5°
+and 15° and ~1.5–3% at 25°; the fine grid is adequate for them. CM is grid-converged at 5°
+but not at 15° and 25°, where it grows by ~0.005 per refinement and moves away from the
+experiment (0.089 and 0.115); CM at high AoA is reported with that uncertainty until its cause
+is found (candidates: y+ falling 13.4 → 10.9 → 9.3 in the Spalding blending region; flow
+features outside the surface refinement).
+
+## 2026-12-05: convergence check for new cases
+
+The template's convergence check now starts at iteration 1000 (was 300) and averages over a
+500-iteration window (was 200), with endTime 3000. The grid study showed that at high AoA the
+coefficients creep for ~1000 iterations after the start-up, and that a 200-iteration window can
+stop a run that is still drifting. Tolerances stay CL 0.005, CD 0.0005, CM 0.002: CM is the
+coefficient most sensitive to stopping early, so its tolerance is not loosened.
+Grid-convergence references added to docs/: "Examining Spatial (Grid) Convergence" (NASA
+NPARC verification notes) and "GridConvergenceForTurbulentFlows" (the lab report on grid
+convergence for turbulent flows), alongside Celik et al. (2008), which grid_convergence.py follows.

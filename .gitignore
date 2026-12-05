@@ -1,4 +1,4 @@
-# Mesh files (Zenodo paper grids in grids/, CGNS exports)
+# Mesh files (Zenodo paper grids in paperGrids/, CGNS exports)
 *.cgns
 *.cas
 *.msh

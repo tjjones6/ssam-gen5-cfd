@@ -11,7 +11,9 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// Grid-level knobs (make_snappy.sh overwrites these per level).
+// Grid-level knobs. make_mesh.sh overwrites baseCell, nx/ny/nz, featureAngle, nBetween,
+// nLayers and expansion for the preset levels (xcoarse, coarse, medium, fine); the refinement levels
+// below stay fixed, so every level of the family has the same refinement pattern.
 // Cell size at level n = baseCell / 2^n. With baseCell 0.75: L6 11.7 mm, L8 2.9 mm, L9 1.46 mm.
 baseCell        0.75;
 nx              31;     // (12 - -11.25) / baseCell
@@ -24,9 +26,13 @@ edgeLevel       9;
 nearLevel       6;
 wakeLevel       5;
 sphereLevel     4;
+nBetween        3;      // nCellsBetweenLevels: buffer cells at each refinement jump
+featureAngle    30;     // resolveFeatureAngle [deg]: refine to surfMax where the surface turns
+                        // more than this within one cell; scaled with baseCell so the
+                        // physical curvature threshold is the same on every level
 
 nLayers         5;
 expansion       1.2;
-finalLayer      0.4;    // relative to the local surface cell size
+finalLayer      0.4;    // relative to the local surface cell size (same on every level)
 
 // ************************************************************************* //
