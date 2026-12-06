@@ -3,7 +3,11 @@
 
     python3 postprocessing/grid_convergence.py      # SA grid study: a05 a15 a25, mean of last 500
     python3 postprocessing/grid_convergence.py simulations/cases/spalartAllmaras/openfoam{Coarse,Medium,Fine} a05 \
-        --avg 500 --csv results/grid_convergence_SA.csv --plot results/grid_convergence_SA.png
+        --avg 500 --csv results/grid_convergence_SA.csv
+
+The figure (each coefficient / its fine-grid value against h / h_fine, one line per AoA) is saved
+to postprocessing/figures/gridConvergence/grid_convergence_<model>.png, e.g. grid_convergence_spalartAllmaras.png,
+unless --plot gives another path; --no-plot skips it.
 
 Give three case groups (coarse, medium, fine, in that order) and one or more AoA folder names;
 with none, the SA OpenFOAM grid study is used (openfoamCoarse/Medium/Fine, a05 a15 a25, --avg 500).
@@ -33,7 +37,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from compare_exp_cfd import ROOT, history_openfoam, history_scflow, load_case  # noqa: E402
+from compare_exp_cfd import ROOT, aoa_from_name, history_openfoam, history_scflow, load_case  # noqa: E402
 
 COLS = {"CL": 0, "CD": 1, "CM": 2}
 
@@ -86,8 +90,8 @@ def main():
                                              "(default: the SA grid study, a05 a15 a25)")
     ap.add_argument("--avg", type=int, default=500, help="average over the last N iterations (default 500)")
     ap.add_argument("--csv", help="save the table here (e.g. results/grid_convergence_SA.csv)")
-    ap.add_argument("--plot", help="save a figure here: each coefficient / its fine-grid value against "
-                                   "h / h_fine, one line per AoA (e.g. results/grid_convergence_SA.png)")
+    ap.add_argument("--plot", help="figure path (default postprocessing/figures/gridConvergence/grid_convergence_<model>.png)")
+    ap.add_argument("--no-plot", action="store_true", help="do not save the figure")
     args = ap.parse_args()
     if not args.cases:
         sa = os.path.join(ROOT, "simulations", "cases", "spalartAllmaras")
@@ -141,34 +145,59 @@ def main():
             w.writerows(rows)
         print(f"\ncsv: {args.csv}")
 
-    if args.plot and curves:
+    if curves and not args.no_plot:
+        model = os.path.basename(os.path.dirname(os.path.normpath(args.groups[0])))
+        if not args.plot:
+            args.plot = os.path.join(ROOT, "postprocessing", "figures", "gridConvergence",
+                                     f"grid_convergence_{model}.png")
+        os.makedirs(os.path.dirname(os.path.abspath(args.plot)), exist_ok=True)
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(1, 3, figsize=(13, 4))
-        names = {"CL": "$C_L$", "CD": "$C_D$", "CM": "$C_m$"}
+        from matplotlib.lines import Line2D
+        from plot_style import COEF_LABELS, INK, INK2, MODEL_NAMES, SEP, SERIES, header, legend, setup, style
+        setup()
+        fig, ax = plt.subplots(1, 3, figsize=(13, 4.8))
+        names = {"CL": "Lift Coefficient", "CD": "Drag Coefficient", "CM": "Pitching Moment Coefficient"}
         aoas = list(dict.fromkeys(c[0] for c in curves))
-        colors = dict(zip(aoas, plt.rcParams["axes.prop_cycle"].by_key()["color"]))
+        colors = dict(zip(aoas, SERIES))
+        n_ref = curves[0][2]
+        h_ref = [(n_ref[2] / m) ** (1 / 3) for m in n_ref]          # coarse, medium, fine
+        any_ext = any(math.isfinite(c[4]) for c in curves)
         for i, k in enumerate(["CL", "CD", "CM"]):
+            axi = ax[i]
+            axi.axhline(1, color=INK2, lw=0.8, zorder=1)
             for a, kk, n, phi, ext in curves:
                 if kk != k:
                     continue
-                h = [(n[2] / m) ** (1 / 3) for m in n]           # h / h_fine
+                h = [(n[2] / m) ** (1 / 3) for m in n]               # h / h_fine
                 y = [v / phi[2] for v in phi]
-                ax[i].plot(h, y, "o-", color=colors[a], label=a)
                 if math.isfinite(ext):
-                    ax[i].plot([0, 1], [ext / phi[2], 1], ":", color=colors[a])
-                    ax[i].plot(0, ext / phi[2], "*", ms=10, color=colors[a])
-            ax[i].set_xlim(left=-0.05)
-            ax[i].set_xlabel("$h / h_{fine}$  ($h \\propto N^{-1/3}$)")
-            ax[i].set_ylabel(f"{names[k]} / fine-grid value")
-            ax[i].set_title(names[k])
-            ax[i].grid(alpha=0.3)
-            ax[i].axhline(1, color="0.6", lw=0.6)
-        ax[0].legend(fontsize=8, title="AoA")
-        fig.suptitle(f"Grid convergence (coarse, medium, fine; mean of last {args.avg} iterations; "
-                     f"* = Richardson extrapolation where convergence is monotonic with p >= 1)", fontsize=9)
-        fig.tight_layout()
+                    axi.plot([0, 1], [ext / phi[2], 1], ls=(0, (2, 2)), lw=1.4, color=colors[a], zorder=2)
+                    axi.plot(0, ext / phi[2], "*", ms=13, color=colors[a], mec="white", mew=1.0, zorder=4)
+                axi.plot(h, y, "-o", lw=1.6, ms=7.5, color=colors[a], mec="white", mew=1.2, zorder=3)
+            style(axi)
+            ticks = ([0.0] if any_ext else []) + h_ref[::-1]
+            labels = (["0\nExtrap."] if any_ext else []) + [f"{v:.2f}\n{lv}" for v, lv in
+                                                           zip(h_ref[::-1], ["Fine", "Medium", "Coarse"])]
+            axi.set_xticks(ticks, labels)
+            axi.tick_params(axis="x", labelsize=8.5)
+            axi.set_xlim(-0.1 if any_ext else 0.9, h_ref[0] + 0.1)
+            axi.set_xlabel(r"Normalised Grid Spacing, $h / h_\mathrm{fine}$", color=INK)
+            sym = COEF_LABELS[k].strip("$")
+            axi.set_ylabel(rf"${sym} \,/\, C_{{{sym[2]},\mathrm{{fine}}}}$", color=INK, fontsize=11)
+            axi.set_title(names[k], loc="left", fontsize=10.5, color=INK)
+        handles = [Line2D([], [], color=colors[a], marker="o", ms=7.5, mec="white", mew=1.2, lw=1.6,
+                          label=(f"\u03b1 = {aoa_from_name(a):g}\u00b0" if aoa_from_name(a) is not None else a))
+                   for a in aoas]
+        if any_ext:
+            handles.append(Line2D([], [], color=INK2, marker="*", ms=12, ls=(0, (2, 2)), lw=1.4,
+                                  label="Richardson\nextrapolation\n(monotonic, $p \\geq 1$)"))
+        legend(ax[-1], "Angle of Attack", handles=handles, labelspacing=0.8)
+        sub = SEP.join(["SSAM-Gen5", MODEL_NAMES.get(model, model),
+                        "Coarse / Medium / Fine: " + " / ".join(f"{m / 1e6:.2f}M" for m in n_ref) + " cells",
+                        f"Mean of last {args.avg} iterations", "OpenFOAM simpleFoam"])
+        fig.tight_layout(rect=(0, 0, 1, header(fig, "Grid Convergence of Force Coefficients", sub)))
         fig.savefig(args.plot, dpi=150)
         print(f"plot: {args.plot}")
 
