@@ -1,8 +1,24 @@
 # SSAM-Gen5: OpenFOAM vs scFLOW on a generic fifth-generation fighter
 
-## Visualization
-
-![Q-Criterion Isosurface](postprocessing/figures/miscellaneous/iso.png)
+<table>
+  <tr>
+    <td align="center">
+      <img src="postprocessing/figures/miscellaneous/ssam-gen5-iso.png" width="300">
+      <br>
+      <b>Isometric View</b>
+    </td>
+    <td align="center">
+      <img src="postprocessing/figures/miscellaneous/ssam-gen5-top.png" width="300">
+      <br>
+      <b>Top View</b>
+    </td>
+    <td align="center">
+      <img src="postprocessing/figures/miscellaneous/ssam-gen5-side.png" width="300">
+      <br>
+      <b>Side View</b>
+    </td>
+  </tr>
+</table>
 
 Low-speed, high-angle-of-attack RANS validation of the **Sydney Standard Aerodynamic Model – Gen5** (SSAM-Gen5), a generic F-22-like configuration with open geometry, meshes and wind-tunnel data. Two solver/mesher stacks are compared against the experiment:
 
