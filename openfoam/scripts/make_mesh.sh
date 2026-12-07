@@ -4,13 +4,19 @@
 #   openfoam/scripts/make_mesh.sh <level> [nprocs]       e.g.  make_mesh.sh medium 6
 #
 # <level>  xcoarse | coarse | medium | fine   (presets, see the table below)
+#          or <preset><Variant>, e.g. mediumWake: the preset plus the extra snappyHexMeshDict
+#          entries in openfoam/snappyMeshTemplate/variants/<variant>/: any of geometry,
+#          regions, layers, quality, copied to system/variantGeometry, variantRegions,
+#          variantLayers (end of addLayersControls) and variantQuality (end of
+#          meshQualityControls); later entries override the template's. For one-off
+#          sensitivity tests; the preset levels themselves are unchanged by variants.
 #          or any other name: the mesh is built from openfoam/snappyMeshTemplate as-is,
 #          so you can edit simulations/grids/snappy<Name>/system/meshParams and rerun.
 # nprocs   parallel processes for snappyHexMesh (default 6)
 #
 # Needs geometry/aircraft.stl (run openfoam/scripts/make_stl.py once).
-# Output: simulations/grids/snappy<Level>/constant/polyMesh  (coarse -> snappyCoarse),
-#         used by make_case.sh.
+# Output: simulations/grids/snappy<Level>/constant/polyMesh  (coarse -> snappyCoarse,
+#         mediumWake -> snappyMediumWake), used by make_case.sh.
 #
 # Grid family (docs/decisions.md, 2026-12-03): every refinement level is relative to the
 # background cell, so shrinking baseCell by a constant ratio r = 4/3 refines the whole mesh
@@ -49,17 +55,26 @@ declare -A PRESET=(
 )
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
+
+# <preset><Variant> -> preset + variant folder (mediumWake -> medium + variants/wake)
+preset=$level variant=""
+if [[ -z ${PRESET[$level]:-} && $level =~ ^(xcoarse|coarse|medium|fine)([A-Z][A-Za-z0-9]*)$ ]]; then
+    preset=${BASH_REMATCH[1]}
+    variant=${BASH_REMATCH[2]}; variant=${variant,}
+    vdir=$root/openfoam/snappyMeshTemplate/variants/$variant
+    [[ -n $(ls "$vdir"/{geometry,regions,layers,quality} 2>/dev/null) ]] || { echo "no variant at $vdir (needs any of geometry, regions, layers, quality)"; exit 1; }
+fi
 stl=$root/geometry/aircraft.stl
 [[ -f $stl ]] || { echo "missing $stl: run openfoam/scripts/make_stl.py first"; exit 1; }
 
 case=$root/simulations/grids/snappy${level^}
 declare -A PREV=([medium]=coarse [fine]=medium)
-prev=${PREV[$level]:-}
+prev=${PREV[$preset]:-}
 if [[ -n $prev ]]; then
     l9=$root/geometry/aircraftL9_$prev.stl
     python3 "$root/openfoam/scripts/level9_surface.py" "$prev"
 fi
-if [[ -n ${PRESET[$level]:-} || ! -d $case/system ]]; then
+if [[ -n ${PRESET[$preset]:-} || ! -d $case/system ]]; then
     mkdir -p "$case"
     rm -rf "$case/system"
     cp -r "$root/openfoam/snappyMeshTemplate/system" "$case/"
@@ -73,17 +88,24 @@ if [[ -n $prev ]]; then
     echo 'aircraftL9 { mode distance; levels ((0.0022 $surfMax)); }' > system/extraRegions
     echo "level 9 kept within 2.2 mm of the $prev level-9 surface ($l9)"
 fi
+if [[ -n $variant ]]; then
+    rm -f system/variant{Geometry,Regions,Layers,Quality}
+    for f in geometry regions layers quality; do
+        if [[ -f $vdir/$f ]]; then cp "$vdir/$f" "system/variant${f^}"; fi
+    done
+    echo "variant $variant: $vdir ($(cd "$vdir" && ls | tr '\n' ' '))"
+fi
 foamDictionary -entry numberOfSubdomains -set "$np" system/decomposeParDict > /dev/null 2>&1
 
-if [[ -n ${PRESET[$level]:-} ]]; then
-    read -r b nl ex nb fa <<< "${PRESET[$level]}"
+if [[ -n ${PRESET[$preset]:-} ]]; then
+    read -r b nl ex nb fa <<< "${PRESET[$preset]}"
     # domain: x -11.25..12, y 0..11.25, z -11.25..11.25 (system/blockMeshDict)
     read -r nx ny nz < <(python3 -c "b=$b; print(round(23.25/b), round(11.25/b), round(22.5/b))")
     for kv in "baseCell $b" "nx $nx" "ny $ny" "nz $nz" "nLayers $nl" "expansion $ex" "nBetween $nb" \
               "featureAngle $fa"; do
         foamDictionary -entry "${kv%% *}" -set "${kv#* }" system/meshParams > /dev/null 2>&1
     done
-    echo "preset $level: baseCell $b m, background $nx x $ny x $nz, $nl layers x $ex, nCellsBetweenLevels $nb, resolveFeatureAngle $fa"
+    echo "preset $preset: baseCell $b m, background $nx x $ny x $nz, $nl layers x $ex, nCellsBetweenLevels $nb, resolveFeatureAngle $fa"
 fi
 
 set +u   # RunFunctions uses unset variables

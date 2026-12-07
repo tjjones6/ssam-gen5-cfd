@@ -1,0 +1,85 @@
+% Packages, layout and project macros for main.tex.
+% Uses only packages in texlive-latex-extra (siunitx and biblatex are not installed here:
+% units are simple macros below, and citations use natbib + bibtex).
+
+% ---- fonts and encoding -------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage{textcomp}
+
+% ---- layout -------------------------------------------------------------------
+\usepackage[a4paper, margin=25mm]{geometry}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small SSAM-Gen5 RANS Validation}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+\usepackage[parfill]{parskip}          % space between paragraphs, no indent
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt}
+
+% ---- maths --------------------------------------------------------------------
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{bm}
+\usepackage{upgreek}
+
+% ---- figures and tables -------------------------------------------------------
+\usepackage{graphicx}
+% figures are read straight from the post-processing output, so a regenerated plot
+% updates the report; report/figures/ is for report-only images (sketches, ParaView renders)
+\graphicspath{
+  {figures/}
+  {../postprocessing/figures/}
+  {../postprocessing/figures/aoaSweep/}
+  {../postprocessing/figures/gridConvergence/}
+  {../postprocessing/figures/residualConvergence/}
+  {../postprocessing/figures/aeroCoeffConvergence/}
+  {../postprocessing/figures/miscellaneous/}
+}
+\usepackage{float}
+\usepackage[font=small, labelfont=bf, labelsep=period]{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{xcolor}
+
+% ---- references and links (hyperref and cleveref last) ------------------------
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage[nottoc]{tocbibind}      % references listed in the table of contents
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise, noabbrev]{cleveref}
+\hypersetup{pdftitle={RANS Validation of the SSAM-Gen5 Generic Fighter Model}}
+
+% ---- project macros ------------------------------------------------------------
+% coefficients and flow quantities
+\newcommand{\CL}{C_L}
+\newcommand{\CD}{C_D}
+\newcommand{\CM}{C_M}
+\newcommand{\AoA}{\alpha}
+\newcommand{\yplus}{y^{+}}
+\newcommand{\nutilde}{\tilde{\nu}}
+\newcommand{\Rey}{\mathit{Re}}
+\newcommand{\LD}{L/D}
+% units (no siunitx): \unit{m/s} -> upright, thin space before; \degree -> °
+\newcommand{\unit}[1]{\ensuremath{\,\mathrm{#1}}}
+\providecommand{\degree}{\ensuremath{^\circ}}
+% software names, typeset consistently
+\newcommand{\openfoam}{OpenFOAM}
+\newcommand{\scflow}{scFLOW}
+\newcommand{\fluent}{Fluent}
+\newcommand{\code}[1]{\texttt{#1}}
+% turbulence models
+\newcommand{\SA}{SA}
+\newcommand{\SST}{$k$--$\omega$ SST}
+% drafting: \todo{...} prints a red note; set \drafttrue/\draftfalse in main.tex
+\newif\ifdraft
+\newcommand{\todo}[1]{\ifdraft{\color{red}\textbf{[TODO: #1]}}\fi}

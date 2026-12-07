@@ -1,0 +1,10 @@
+// Variant "wake" (make_mesh.sh <level>Wake, e.g. mediumWake): included into the geometry block of
+// system/snappyHexMeshDict as system/variantGeometry. See docs/decisions.md, 2026-12-06.
+//
+// Box around the wing upper surface, the wing wake and vortices, and the horizontal tail:
+//   x 0.15 -> 1.00 m   strake / wing leading edge to 0.25 m behind the tail (aircraft ends at 0.75)
+//   y 0    -> 0.30 m   full semispan (0.268 m) plus margin
+//   z -0.03-> 0.30 m   the mesh does not rotate with AoA (only the freestream does), so at 25 deg
+//                      the wake and vortices rise ~0.47 m per metre aft; the box is tall to keep
+//                      them inside over the tail
+wingTailBox { type searchableBox; min (0.15 0 -0.03); max (1.00 0.30 0.30); }

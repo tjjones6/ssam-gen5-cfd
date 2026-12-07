@@ -57,13 +57,16 @@ docs/                 the paper and grid-convergence references (PDF), decisions
 geometry/             Zenodo CAD gen5_half.step, gen5_full.step; aircraft.stl, aircraftL9_<level>.stl (gitignored, regenerated)
 paperGrids/           Zenodo paper grids: cgnsGrids/, fluentGrids/, pointwiseGrids/ (gitignored)
 experimentalData/     experimentalData.csv: wind-tunnel CL, CD, Cm (about load cell and CoG) with error bars
+                      paperCFD_fig10.csv: the authors' Fluent CFD (paper Fig. 10, 6 models), extracted from the PDF
 openfoam/
   snappyMeshTemplate/   snappyHexMesh setup; sizes in system/meshParams (per-level presets in make_mesh.sh)
+    variants/           sensitivity tests, not part of the grid family: wake/ (wing-tail refinement box,
+                        make_mesh.sh mediumWake); a variant may hold geometry, regions, layers, quality
   openfoamTemplatesSA/  solver case, the same for every mesh level; per-case values in system/caseParams
   scripts/
     make_stl.py         geometry/gen5_half.step -> geometry/aircraft.stl (gmsh, symmetry cut removed, x0.75)
-    make_mesh.sh        snappyHexMesh grid: make_mesh.sh xcoarse|coarse|medium|fine [nprocs]
-    make_case.sh        one case: make_case.sh coarse SA 4
+    make_mesh.sh        snappyHexMesh grid: make_mesh.sh xcoarse|coarse|medium|fine [nprocs], or a variant (mediumWake)
+    make_case.sh        one case: make_case.sh coarse SA 4 (optional 4th argument: fixed iteration count, convergence check off)
     run_queue.sh        run a list of new cases back to back (restart-safe; runs Allclean first)
     continue_cases.sh   continue finished cases to a fixed iteration count (grid study)
     benchmark_np.sh     seconds per iteration for several process counts
@@ -74,10 +77,16 @@ openfoam/
     paper_grid/         Phase A: CGNS -> OpenFOAM converter for the paper's grids
 scflow/
   scflowTemplatesSA/    scFLOW settings (.sph); the .pph/.gph projects stay local (gitignored, >100 MB)
-postprocessing/       compare_exp_cfd.py: OpenFOAM/scFLOW coefficients vs experiment (table, plot, CSV);
-                      grid_convergence.py: grid convergence index (Celik et al. 2008); figures/
+postprocessing/       compare_exp_cfd.py: OpenFOAM/scFLOW coefficients vs experiment and the paper's CFD (table, plot, CSV);
+                      grid_convergence.py: grid convergence index (Celik et al. 2008);
+                      plot_openfoam_convergence.py: residual / force histories of one case;
+                      surface_breakdown.py: CM, y+ and layer coverage per surface region;
+                      layer_coverage.py: prism-layer holes of a grid from the mesh alone (edges vs elsewhere);
+                      extract_paper_cfd.py: paper Fig. 10 vector plots -> experimentalData/paperCFD_fig10.csv;
+                      plot_style.py: shared report figure style; figures/
 results/              committed: averaged-coefficient CSVs, GCI tables, figures
-report/               technical note
+report/               LaTeX report: main.tex, preamble.tex, sections/, references.bib; build with
+                      `cd report && latexmk` (PDF in report/build/, ignored); figures read from postprocessing/figures/
 simulations/          meshes, cases and logs (gitignored, created by the scripts)
   grids/
     snappyCoarse/         mesh case: system/ setup, constant/polyMesh, log.*

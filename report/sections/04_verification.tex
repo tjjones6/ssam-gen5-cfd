@@ -1,0 +1,30 @@
+\section{Verification}
+\label{sec:verification}
+
+\subsection{Iterative Convergence}
+% Residual and coefficient histories (appendix A); the nuTilda residual stall at high AoA.
+\todo{Iterative convergence; refer to \cref{app:convergence}.}
+
+\subsection{Grid Convergence}
+% GCI procedure \citep{Celik2008, Roache1994, Slater2008}, observed order, monotonic vs
+% oscillatory convergence; turbulent-flow grid convergence caveats \citep{Diskin2015}.
+% The effect of prism-layer coverage on CM (wake and layer sensitivity tests).
+\todo{Grid convergence results and discussion.}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{grid_convergence_spalartAllmaras.png}
+  \caption{Grid convergence of the force coefficients at $\AoA = 5\degree$, $15\degree$ and
+    $25\degree$, normalised by the fine-grid value. \todo{update after the rebuilt grid study}}
+  \label{fig:grid-convergence}
+\end{figure}
+
+% Optional side-by-side panels, e.g. layer coverage before and after:
+% \begin{figure}[htbp]
+%   \centering
+%   \begin{subfigure}{\textwidth}
+%     \includegraphics[width=\textwidth]{layer_holes_snappyFine.png}
+%     \caption{...}\label{fig:layers-old}
+%   \end{subfigure}
+%   \caption{...}\label{fig:layers}
+% \end{figure}

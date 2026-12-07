@@ -1,0 +1,5 @@
+// Variant "wake": included into refinementRegions of system/snappyHexMeshDict as system/variantRegions.
+// Level 7 inside the box (baseCell / 2^7: 4.4 mm on medium), one level above nearLevel 6
+// (8.8 mm on medium, 6.6 mm on fine): off the surface the variant is finer than the fine grid,
+// while its surface mesh and prism layers are the same as medium. Adds ~1M cells on medium.
+wingTailBox { mode inside; levels ((1e15 7)); }

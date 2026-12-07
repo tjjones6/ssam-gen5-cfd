@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Compare OpenFOAM and scFLOW force coefficients with the SSAM-Gen5 wind-tunnel data.
 
-    python3 postprocessing/compare_exp_cfd.py simulations/cases/spalartAllmaras/openfoamCoarse \\
-        simulations/cases/spalartAllmaras/scflowCoarse --plot results/coarse_SA.png
+    python3 postprocessing/compare_exp_cfd.py      # OpenFOAM SA medium + scFLOW SA coarse
+    python3 postprocessing/compare_exp_cfd.py simulations/cases/spalartAllmaras/openfoam{Coarse,Medium} \\
+        --paper SA SST --csv results/coarse_medium_SA.csv
+
+With no case groups, OpenFOAM SA on the medium grid and scFLOW SA on the coarse grid are used.
 
 Each case group is a folder of AoA cases (a05, am05 = -5 deg, a12.5 ...). The solver is
 detected per case:
@@ -13,6 +16,12 @@ Coefficients are averaged over the last --avg iterations/cycles (default 200, th
 window as the OpenFOAM convergence check), and the experimental CL, CD, Cm (about the CoG)
 are linearly interpolated to the same AoA. "band" is max - min of CL over that window:
 a converged steady case has a band near zero.
+
+The figure (CL, CD, CM against AoA) also shows the authors' Fluent results (paper Figure 10,
+fine grid; experimentalData/paperCFD_fig10.csv from extract_paper_cfd.py) for the models given
+with --paper (default SA; any of SA SA-CC SST SST-CC RKE RKE-CC, or none). They are drawn as grey
+lines so the experiment and this project's results stay in front. The figure goes to
+postprocessing/figures/aoaSweep/aoa_sweep_<model>.png unless --plot gives a path; --no-plot skips it.
 
 CM is nose-up positive about the CoG (0.4385, 0, 0) for both codes. scFLOW's AeroCoef CM
 has the opposite sign (it equals -SurfMoment / (q A c) about +y), so it is negated here.
@@ -36,6 +45,29 @@ def load_exp():
     return {k: col(c)[order] for k, c in
             [("aoa", "AoA calibrated"), ("CL", "CL"), ("CD", "CD"), ("CM", "Cmy_cog"),
              ("CL_err", "CL_err"), ("CD_err", "CD_err"), ("CM_err", "Cmy_cog_err")]}
+
+
+def load_paper():
+    """Authors' Fluent CFD (paper Figure 10): {model: {"aoa", "CL", "CD", "CM"}} or {} if missing."""
+    path = os.path.join(ROOT, "experimentalData", "paperCFD_fig10.csv")
+    if not os.path.isfile(path):
+        return {}
+    rows = list(csv.DictReader(r for r in open(path) if not r.startswith("#")))
+    out = {}
+    for m in dict.fromkeys(r["model"] for r in rows):
+        rr = sorted((r for r in rows if r["model"] == m), key=lambda r: float(r["aoa"]))
+        out[m] = {k: np.array([float(r[k]) for r in rr]) for k in ("aoa", "CL", "CD", "CM")}
+    return out
+
+
+def group_label(g, solvers):
+    """openfoamMedium -> 'OpenFOAM, Medium Grid'; anything else -> solver (parent/folder)."""
+    name = os.path.basename(os.path.normpath(g))
+    m = re.fullmatch(r"(openfoam|scflow)([A-Z]\w*)", name)
+    if m:
+        level = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", m.group(2))
+        return f"{'OpenFOAM' if m.group(1) == 'openfoam' else 'scFLOW'}, {level} Grid"
+    return f"{'/'.join(sorted(solvers)) or '?'} ({'/'.join(os.path.normpath(g).split(os.sep)[-2:])})"
 
 
 def aoa_from_name(name):
@@ -87,12 +119,18 @@ def load_case(path, n_avg):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("groups", nargs="+", help="folders of AoA cases")
+    ap.add_argument("groups", nargs="*", help="folders of AoA cases (default: OpenFOAM SA medium, scFLOW SA coarse)")
     ap.add_argument("--avg", type=int, default=200, help="average over the last N iterations/cycles")
     ap.add_argument("--labels", nargs="+", help="legend labels, one per group")
-    ap.add_argument("--plot", help="save a CL/CD/CM figure here (e.g. results/coarse_SA.png)")
+    ap.add_argument("--plot", help="figure path (default postprocessing/figures/aoaSweep/aoa_sweep_<model>.png)")
+    ap.add_argument("--no-plot", action="store_true", help="do not save the figure")
+    ap.add_argument("--paper", nargs="+", default=["SA"],
+                    help="authors' Fluent models to show (SA SA-CC SST SST-CC RKE RKE-CC, or none; default SA)")
     ap.add_argument("--csv", help="save the averaged coefficients here")
     args = ap.parse_args()
+    if not args.groups:
+        sa = os.path.join(ROOT, "simulations", "cases", "spalartAllmaras")
+        args.groups = [os.path.join(sa, "openfoamMedium"), os.path.join(sa, "scflowCoarse")]
     exp = load_exp()
     interp = lambda k, a: np.interp(a, exp["aoa"], exp[k])
 
@@ -108,9 +146,7 @@ def main():
         if args.labels and i < len(args.labels):
             label = args.labels[i]
         else:
-            solvers = {r["solver"] for _, r in rows}
-            parts = os.path.normpath(g).split(os.sep)
-            label = f"{'/'.join(sorted(solvers)) or '?'} ({'/'.join(parts[-2:])})"
+            label = group_label(g, {r["solver"] for _, r in rows})
         results[label] = rows
 
         print(f"\n== {label}   (mean of last {args.avg}; experiment interpolated to the same AoA)")
@@ -132,27 +168,54 @@ def main():
                                 f"{r['CM']:.5f}", f"{r['CL_band']:.5f}", args.avg])
         print(f"\ncsv: {args.csv}")
 
-    if args.plot:
+    if results and not args.no_plot:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        styles = [dict(marker="s", color="#1f77b4"), dict(marker="^", color="#d62728"),
-                  dict(marker="D", color="#2ca02c"), dict(marker="v", color="#9467bd")]
-        fig, ax = plt.subplots(1, 3, figsize=(14, 4.3))
-        names = {"CL": "$C_L$", "CD": "$C_D$", "CM": "$C_m$ about CoG (nose-up +)"}
+        from plot_style import INK, INK2, MODEL_NAMES, SEP, SERIES, header, legend, setup, style
+        setup()
+        model = os.path.basename(os.path.dirname(os.path.normpath(args.groups[0])))
+        if not args.plot:
+            args.plot = os.path.join(ROOT, "postprocessing", "figures", "aoaSweep", f"aoa_sweep_{model}.png")
+        os.makedirs(os.path.dirname(os.path.abspath(args.plot)), exist_ok=True)
+
+        paper = load_paper()
+        want = [] if [m.lower() for m in args.paper] == ["none"] else args.paper
+        missing = [m for m in want if m not in paper]
+        if missing:
+            print(f"paper models not found (run extract_paper_cfd.py?): {', '.join(missing)}")
+        paper_ls = {"SA": "-", "SA-CC": (0, (5, 2)), "SST": (0, (1.5, 1.5)), "SST-CC": (0, (6, 2, 1.5, 2)),
+                    "RKE": (0, (3, 1.5)), "RKE-CC": (0, (1, 3))}
+        markers = ["o", "s", "D", "^"]
+        names = {"CL": "Lift Coefficient", "CD": "Drag Coefficient", "CM": "Pitching Moment Coefficient (about CoG)"}
+        ylab = {"CL": "$C_L$", "CD": "$C_D$", "CM": "$C_M$"}
+
+        fig, ax = plt.subplots(1, 3, figsize=(14, 4.9))
         for i, k in enumerate(["CL", "CD", "CM"]):
-            ax[i].errorbar(exp["aoa"], exp[k], yerr=exp[k + "_err"], fmt="o", ms=3.5, mfc="none",
-                           color="k", capsize=2, lw=0.8, label="Experiment (Giannelis et al. 2023)")
+            axi = ax[i]
+            axi.axhline(0, color=INK2, lw=0.8, zorder=1)
+            for m in want:
+                if m in paper:
+                    axi.plot(paper[m]["aoa"], paper[m][k], color=INK2, lw=1.4, ls=paper_ls.get(m, "-"),
+                             zorder=2, label=f"Fluent {m} (Giannelis et al.)")
+            axi.errorbar(exp["aoa"], exp[k], yerr=exp[k + "_err"], fmt="o", ms=4, mfc="white", mec=INK,
+                         mew=1.0, ecolor="#b5b5b5", elinewidth=0.8, capsize=0, zorder=3, label="Experiment")
             for j, (label, rows) in enumerate(results.items()):
-                ax[i].plot([a for a, _ in rows], [r[k] for _, r in rows], "-", ms=6, lw=1.4,
-                           label=label, **styles[j % len(styles)])
-            ax[i].set_xlabel(r"$\alpha$ [deg]")
-            ax[i].set_ylabel(names[k])
-            ax[i].grid(alpha=0.3)
-            ax[i].axhline(0, color="0.6", lw=0.6)
-        ax[0].legend(fontsize=8, loc="upper left")
-        fig.suptitle(f"SSAM-Gen5, Re ≈ 3×10$^5$ (mean of last {args.avg} iterations)", fontsize=10)
-        fig.tight_layout()
+                axi.plot([a for a, _ in rows], [r[k] for _, r in rows], "-", marker=markers[j % len(markers)],
+                         color=SERIES[j % len(SERIES)], lw=1.6, ms=6.5, mec="white", mew=1.0, zorder=4 + j,
+                         label=label)
+            style(axi)
+            axi.set_xlabel(r"Angle of Attack, $\alpha$ [deg]", color=INK)
+            axi.set_ylabel(ylab[k], color=INK, fontsize=11)
+            axi.set_title(names[k], loc="left", fontsize=10.5, color=INK)
+            axi.set_xticks(range(-5, 31, 5))
+        h, l = ax[-1].get_legend_handles_labels()
+        order = [l.index("Experiment")] + [l.index(x) for x in results] + \
+                [i for i, x in enumerate(l) if x.startswith("Fluent")]
+        legend(ax[-1], "Data", handles=[h[i] for i in order], labels=[l[i] for i in order], labelspacing=0.7)
+        sub = SEP.join(["SSAM-Gen5", MODEL_NAMES.get(model, model), r"Re $\approx$ 3$\times$10$^5$",
+                        f"Mean of last {args.avg} iterations", "Experiment and Fluent: Giannelis et al. (2023)"])
+        fig.tight_layout(rect=(0, 0, 1, header(fig, "Aerodynamic Coefficients Through the AoA Range", sub)))
         fig.savefig(args.plot, dpi=150)
         print(f"plot: {args.plot}")
 

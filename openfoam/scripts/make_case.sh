@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Create one steady RANS case (simpleFoam) from an OpenFOAM template.
 #
-#   openfoam/scripts/make_case.sh <level> <model> <aoa>
+#   openfoam/scripts/make_case.sh <level> <model> <aoa> [<iterations>]
 #   openfoam/scripts/make_case.sh coarse SA 4
 #   openfoam/scripts/make_case.sh coarse SA -5
+#   openfoam/scripts/make_case.sh mediumWake SA 25 2000
 #
-# <level> mesh level: uses simulations/grids/snappy<Level> (from make_mesh.sh)
-# <model> SA | SST | RKE | SSTLM
-# <aoa>   angle of attack in degrees (may be negative or decimal)
+# <level>      mesh level: uses simulations/grids/snappy<Level> (from make_mesh.sh), also
+#              variants such as mediumWake -> snappyMediumWake
+# <model>      SA | SST | RKE | SSTLM
+# <aoa>        angle of attack in degrees (may be negative or decimal)
+# <iterations> optional: run exactly this many iterations with the convergence check off
+#              (endTime set, '#include "convergence"' commented out), the way the grid study
+#              was run, so the result compares directly with grid_convergence.py --avg 500.
+#              Without it the template's endTime and convergence check apply.
 #
 # Template: openfoam/openfoamTemplates<model>   e.g. openfoamTemplatesSA. One template serves
 #           every mesh level, so the grids differ only in the mesh (needed for the GCI).
@@ -18,10 +24,12 @@
 # Run the case with its ./Allrun.
 set -euo pipefail
 
-usage="usage: make_case.sh <level> <model> <aoa>"
+usage="usage: make_case.sh <level> <model> <aoa> [<iterations>]"
 level=${1:?$usage}
 model=${2:?$usage}
 aoa=${3:?$usage}
+iters=${4:-}
+[[ -z $iters || $iters =~ ^[0-9]+$ ]] || { echo "iterations must be a whole number: $iters"; exit 1; }
 
 # OpenFOAM model name (written to system/caseParams); the case folder is the same name,
 # lower camelCase: SpalartAllmaras -> spalartAllmaras
@@ -60,4 +68,16 @@ cd "$case_dir"
 foamDictionary -entry aoa   -set "$aoa"        system/caseParams > /dev/null 2>&1
 foamDictionary -entry model -set "$foam_model" system/caseParams > /dev/null 2>&1
 
-echo "Created $case_dir  (mesh=snappy${level^}, model=$foam_model, aoa=$aoa)"
+if [[ -n $iters ]]; then
+    # sed, not foamDictionary: -set would inline the #include files into controlDict
+    sed -i -E "s/^(endTime[[:space:]]+)[^;]+;/\1$iters;/" system/controlDict
+    sed -i -E 's|^([[:space:]]*)#include "convergence"|\1// #include "convergence"   // off: fixed iterations (make_case.sh)|' \
+        system/controlDict
+    if ! grep -qE "^endTime[[:space:]]+$iters;" system/controlDict \
+       || grep -qE '^[[:space:]]*#include "convergence"' system/controlDict; then
+        echo "could not set endTime $iters or disable the convergence check in $case_dir/system/controlDict"
+        exit 1
+    fi
+fi
+
+echo "Created $case_dir  (mesh=snappy${level^}, model=$foam_model, aoa=$aoa${iters:+, fixed $iters iterations, convergence check off})"

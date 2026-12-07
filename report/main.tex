@@ -1,0 +1,40 @@
+% SSAM-Gen5 RANS validation report.  Build:  cd report && latexmk   (PDF in build/main.pdf)
+\documentclass[11pt]{article}
+\input{preamble}
+
+\drafttrue            % \draftfalse hides the red \todo notes for the final version
+
+\title{RANS Validation of the SSAM-Gen5 Generic Fighter Model\\[4pt]
+       \large Steady Spalart--Allmaras Simulations in \openfoam{} and \scflow{}
+       Against Wind-Tunnel Data}
+\author{Tyler J. Jones \\ M.S. Aerospace Engineering \\ University of Wisconsin--Madison}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\input{sections/00_abstract}
+
+\clearpage
+\tableofcontents
+\clearpage
+
+\input{sections/01_introduction}
+\input{sections/02_test_case}
+\input{sections/03_numerical_method}
+\input{sections/04_verification}
+\input{sections/05_results}
+\input{sections/06_discussion}
+\input{sections/07_conclusions}
+
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{appendices/a_convergence_histories}
+
+\end{document}

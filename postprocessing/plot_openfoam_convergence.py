@@ -106,7 +106,7 @@ def read_solver_info(case):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("level", nargs="?", choices=["coarse", "medium", "fine"], help="grid level")
+    ap.add_argument("level", nargs="?", help="grid level: coarse, medium, fine, or a variant such as mediumWake")
     ap.add_argument("aoa", nargs="?", help="angle of attack in degrees (5, -5, 12.5) or folder name (a05)")
     ap.add_argument("--model", default="spalartAllmaras", help="folder under simulations/cases (default %(default)s)")
     ap.add_argument("--case", help="case folder; overrides level, aoa and --model")
@@ -121,8 +121,9 @@ def main():
     else:
         if not (a.level and a.aoa):
             ap.error("give a grid level and an AoA, or --case")
+        level = re.sub(r"^openfoam", "", a.level, flags=re.I)     # openfoamMediumLayers -> MediumLayers
         case = os.path.join(ROOT, "simulations", "cases", a.model,
-                            f"openfoam{a.level.capitalize()}", aoa_folder(a.aoa))
+                            f"openfoam{level[0].upper() + level[1:]}", aoa_folder(a.aoa))
     if not os.path.isdir(case):
         sys.exit(f"no case folder {case}")
 
@@ -182,7 +183,7 @@ def main():
 
     parts = os.path.normpath(case).split(os.sep)
     model = MODEL_NAMES.get(parts[-3], parts[-3])
-    grid = re.sub(r"^openfoam", "", parts[-2])
+    grid = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", re.sub(r"^openfoam", "", parts[-2]))   # MediumWake -> Medium Wake
     aoa = aoa_from_name(parts[-1])
     try:
         cells = f" ({n_cells(case) / 1e6:.2f}M cells)"

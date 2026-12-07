@@ -223,3 +223,129 @@ coefficient most sensitive to stopping early, so its tolerance is not loosened.
 Grid-convergence references added to docs/: "Examining Spatial (Grid) Convergence" (NASA
 NPARC verification notes) and "GridConvergenceForTurbulentFlows" (the lab report on grid
 convergence for turbulent flows), alongside Celik et al. (2008), which grid_convergence.py follows.
+
+## 2026-12-06: wake-refinement test for the CM grid dependence
+
+**Question.** Why does CM at 15° and 25° keep changing with refinement (25°: 0.1163 / 0.1220 /
+0.1275, p 0.16) while CL and CD converge?
+
+**Evidence so far** (`postprocessing/surface_breakdown.py` on coarse, medium and fine at 25°):
+- The change in CM per refinement comes mainly from the horizontal-tail upper surface
+  (+0.0044, then +0.0047) and the wing upper surface (+0.0038, then +0.0045). The tail's
+  nose-down contribution shrinks on every finer grid (−0.0943 → −0.0899 → −0.0853), i.e. the
+  tail carries less lift.
+- The upper fuselage has the highest y+ (mean 15–22, ~10% of its area above 30) but its CM
+  contribution changes by only −0.0012 from medium to fine, against the overall trend. So
+  y+ is not the main driver, and an extra-fine grid to lower y+ was not pursued (it would
+  also need ~13M cells: more memory than WSL has and ~14 h per angle).
+- Prism-layer coverage gets worse with refinement: area without layers 2.3% → 5.1% → 11.9%
+  (17% on the fine tail lower surface). Recorded as a separate candidate.
+
+**Hypothesis.** At high AoA the tail sits in the wing wake and vortex system. The volume mesh
+there is coarse compared with the surface (nearLevel 6, wakeLevel 5, against surface level
+8–9), so each refinement mainly improves how the wake and vortices are carried to the tail,
+which changes the tail's downwash and CM.
+
+**Test.** One mesh variant, `mediumWake`: the medium preset plus a level-7 box over the wing,
+its wake and the tail (x 0.15–1.00 m, y 0–0.30 m, z −0.03–0.30 m; tall because the mesh does
+not rotate with AoA, so the wake rises aft at 25°).
+`openfoam/snappyMeshTemplate/variants/wake/`, built by `make_mesh.sh mediumWake`. In the box
+the cells are 4.4 mm, finer than fine's level 6 (6.6 mm), while the surface mesh and layers
+equal medium's. Expected ~3.3M cells. SA at 25°, 2000 iterations with the convergence check
+off, CM averaged over the last 500, as in the grid study (`make_case.sh mediumWake SA 25 2000`).
+
+**Reading the result.**
+- CM stays near medium (0.122): off-body resolution is not the cause; next test layer coverage
+  (a `mediumLayers` variant).
+- CM moves to fine (0.128) or beyond: the grid dependence is mostly the wake/vortex resolution
+  between wing and tail; the refinement box belongs in the template, and CM above 5° from the
+  existing grids should be read with that in mind.
+`surface_breakdown.py` on medium, mediumWake and fine checks that the change sits on the tail
+upper surface. The variant is a sensitivity test, not a fourth grid of the GCI family.
+
+**Result** (SA, 25°, mean of the last 500 of 2000 iterations; mediumWake 3.18M cells, 5 skew
+faces in checkMesh):
+
+| grid       | CL     | CD     | CM     | CM peak-to-peak in window |
+|------------|--------|--------|--------|---------------------------|
+| medium     | 1.3222 | 0.6114 | 0.1220 | 1.0e-2                    |
+| mediumWake | 1.3285 | 0.6140 | 0.1237 | 1.1e-2                    |
+| fine       | 1.3300 | 0.6137 | 0.1275 | 2.8e-4                    |
+
+- The wake box closes most of the medium-to-fine gap in CL (~80%) and all of it in CD, but only
+  ~30% of it in CM (+0.0017 of 0.0055). Off-body resolution is part of the CM grid dependence,
+  not most of it. The outcome is between the two cases planned above.
+- Medium and mediumWake are not steady at 25°: CM oscillates with a period of ~25 iterations
+  and a peak-to-peak of about 0.01, which fine does not do. The window means are stable (200- and
+  500-iteration means agree to 1e-4). But medium's 250-iteration block means were still rising
+  (0.1211 → 0.1221 over the last 1000 iterations); mediumWake's are flat (0.1235–0.1237).
+  So part of the medium-to-fine CM gap may be medium not being fully converged.
+- `surface_breakdown.py` reads a single time step, so for medium and mediumWake its region
+  values carry the ±0.005 oscillation: the snapshots give total CM 0.1228 and 0.1193 against
+  window means of 0.1220 and 0.1237. The region changes between medium and mediumWake (all
+  below 0.0022) are inside that noise. The same applies to the medium column of the evidence
+  above, which therefore only roughly locates the change (tail and wing upper surfaces).
+  Region-level conclusions need time-averaged fields (`fieldAverage` on p and wallShearStress).
+- Next candidates: the remaining ~0.004 is surface resolution (fine has twice the surface faces)
+  and/or layers. The CM oscillation on the medium-family grids is itself a lead: a 25-iteration
+  cycle in a steady solver usually points to a local cell-quality or limiter problem.
+
+## 2026-12-06: prism-layer coverage test
+
+**Question.** Medium leaves ~5% of the wall without prism layers (fine 12%), seen as y+ 60–100
+patches on the wing and fuselage, and coverage gets worse with each refinement. Can better layer
+settings give near-full coverage with the same layer specification?
+
+**Diagnosis** (medium `log.snappyHexMesh`): 97% of wall faces are extruded but only 81% of the
+layer cells are added. Two mechanisms: medial-axis thinning (thickness reduced at 4243 nodes,
+1043 isolated points stopped) and quality rollback (350–1300 faces per iteration failing
+minTetQuality / minVol, with no relaxed checks because the template does not set nRelaxedIter).
+
+**Test.** Variant `mediumLayers` (`openfoam/snappyMeshTemplate/variants/layers/`):
+maxThicknessToMedialRatio 0.3 → 0.5, minMedialAxisAngle 90 → 130, nSmoothSurfaceNormals 1 → 3,
+nRelaxIter 5 → 10, nRelaxedIter 20 with relaxed { maxNonOrtho 75; minTetQuality −1e30; }.
+Layer count, expansion and final-layer thickness unchanged, so y+ on layered faces should not
+change; only the no-layer patches should go. SA at 25°, 2000 iterations, compared with medium
+by `surface_breakdown.py` (noLayer%, y+ > 30%) and the mean coefficients.
+
+**Reading the result.** Mesh first: layer cells added (81% on medium) and checkMesh. If coverage
+is near complete and checkMesh is clean, apply to coarse and fine and redo the 25° grid study:
+a layer-consistent family is the precondition for judging CM convergence or an extra-fine grid.
+
+**Mesh trials** (`postprocessing/layer_coverage.py`, wall area without layers: at sharp edges /
+elsewhere): medium 2.5 / 2.6%, 81.2% of layer cells. Trial 1 (nRelaxedIter 20) 2.8 / 2.4%, 82.3%:
+the medial-axis thinning was gone (368 nodes) but the layer loop converged at iteration 20, so
+the relaxed checks never acted. Trial 2 (nRelaxedIter 0) 2.1 / **0.1%**, 90.8%; 2.48M cells,
+max non-orthogonality 74.9 (329 faces > 70, medium 65), the same 5 skew faces. The rest is the
+band along sharp edges (featureAngle), left as is. Coarse / fine for reference: 1.6 / 0.9% and
+3.7 / 8.0%; on fine the largest holes are on the horizontal tail and the fin-tail-fuselage junction.
+
+**Result** (SA, 25°, mean of the last 500 of 2000 iterations; 250-iteration block means flat,
+0.1390-0.1394):
+
+| grid         | CL     | CD     | CM     | CM peak-to-peak |
+|--------------|--------|--------|--------|-----------------|
+| medium       | 1.3222 | 0.6114 | 0.1220 | 1.0e-2          |
+| mediumLayers | 1.3481 | 0.6226 | 0.1393 | 4.2e-3          |
+| fine         | 1.3300 | 0.6137 | 0.1275 | 2.8e-4          |
+| Fluent SA, interpolated to 25° (paper Fig. 10, wall-resolved) | 1.337 | 0.612 | 0.149 | |
+
+Layer coverage changes CM by +0.017 at 25°, three times the medium-to-fine difference, and CL by
++2%. The layer holes, not the off-body resolution, are the main mesh effect on CM; the existing
+grid study compares grids with 2.5 / 5.1 / 11.7% unlayered wall and is confounded by it. The
+change moves all three coefficients toward the wall-resolved Fluent SA result (and CM further
+above the experiment, ~0.118). The nuTilda residual still stalls at 1.4e-4, so the layer holes
+are not the cause of that. Decision: the layer settings go into the template and the grid study is redone (below).
+
+## 2026-12-06: layer settings adopted in the template; grid study to be redone
+
+The trial-2 settings of the layer test are now the template defaults (`snappyHexMeshDict`:
+maxThicknessToMedialRatio 0.5, minMedialAxisAngle 130, nSmoothSurfaceNormals 3, nRelaxIter 10,
+nRelaxedIter 0, meshQualityControls/relaxed { maxNonOrtho 75; minTetQuality -1e30; }); the
+expanded dictionaries were checked identical to the snappyMediumLayers build, and the
+`variants/layers` folder was removed. Layer count, expansion and first-layer thickness per preset
+are unchanged. All presets are rebuilt in order (coarse, medium, fine; medium and fine take their
+level-9 surface from the previous level), each checked with `layer_coverage.py` before running.
+The earlier cases (built with the old layer settings) are kept under the `*V1` names for
+comparison; results in `results/` from them are superseded once the new study is done.
+

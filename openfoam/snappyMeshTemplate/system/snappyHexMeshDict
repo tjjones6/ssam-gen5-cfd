@@ -27,6 +27,9 @@ geometry
 
     // medium/fine only: coarse level-9 surface (make_mesh.sh writes this file)
     #sinclude "extraGeometry"
+
+    // mesh variants only (e.g. mediumWake): openfoam/snappyMeshTemplate/variants/<variant>/geometry
+    #sinclude "variantGeometry"
 }
 
 castellatedMeshControls
@@ -57,6 +60,9 @@ castellatedMeshControls
 
         // medium/fine only: keep level 9 wherever coarse had it (make_mesh.sh writes this file)
         #sinclude "extraRegions"
+
+        // mesh variants only (e.g. mediumWake): openfoam/snappyMeshTemplate/variants/<variant>/regions
+        #sinclude "variantRegions"
     }
 
     locationInMesh (3 3 3);
@@ -77,6 +83,11 @@ snapControls
 
 addLayersControls
 {
+    // Layer coverage settings, 2026-12-06 (docs/decisions.md, prism-layer coverage test): with the
+    // previous values (maxThicknessToMedialRatio 0.3, minMedialAxisAngle 90, nSmoothSurfaceNormals 1,
+    // nRelaxIter 5, no relaxed checks) 2.5 / 5.1 / 11.7% of the wall had no layers on coarse /
+    // medium / fine, and that, not the resolution, drove most of the CM grid dependence at 25 deg.
+    // Medium with these settings: 2.2% (almost all the band along sharp edges, see featureAngle).
     relativeSizes       true;
     layers { aircraft { nSurfaceLayers $nLayers; } }
     expansionRatio      $expansion;
@@ -85,15 +96,18 @@ addLayersControls
     nGrow               0;
     featureAngle        130;
     slipFeatureAngle    30;
-    nRelaxIter          5;
-    nSmoothSurfaceNormals 1;
+    nRelaxIter          10;
+    nSmoothSurfaceNormals 3;
     nSmoothNormals      3;
     nSmoothThickness    10;
     maxFaceThicknessRatio 0.5;
-    maxThicknessToMedialRatio 0.3;
-    minMedialAxisAngle  90;
+    maxThicknessToMedialRatio 0.5;
+    minMedialAxisAngle  130;
     nBufferCellsNoExtrude 0;
     nLayerIter          50;
+    nRelaxedIter        0;      // relaxed quality checks (meshQualityControls/relaxed) from the first iteration
+
+    #sinclude "variantLayers"   // optional variant entries, override the above (make_mesh.sh)
 }
 
 meshQualityControls
@@ -101,6 +115,18 @@ meshQualityControls
     #includeEtc "caseDicts/meshQualityDict"
     nSmoothScale    4;
     errorReduction  0.75;
+
+    // Used for layer addition from the first iteration (addLayersControls/nRelaxedIter 0).
+    // Negative face-decomposition tet quality was what rolled back most layers: it matters for
+    // particle tracking, not for the finite-volume discretisation. checkMesh still tests the
+    // final mesh against the default limits.
+    relaxed
+    {
+        maxNonOrtho     75;
+        minTetQuality   -1e30;
+    }
+
+    #sinclude "variantQuality"  // optional variant entries (make_mesh.sh)
 }
 
 mergeTolerance 1e-6;

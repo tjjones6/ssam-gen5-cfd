@@ -1,0 +1,43 @@
+\section{Test Case and Experimental Data}
+\label{sec:test-case}
+
+\subsection{The SSAM-Gen5 Geometry}
+% Half model, chined forebody, cranked delta wing, canted fins, horizontal tail; reference
+% values (area, chord, moment centre at the CoG, x = 0.4385 m) in a table.
+\todo{Geometry description and reference quantities.}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\textwidth]{ssam-gen5-iso.png}
+  \caption{The SSAM-Gen5 model. \todo{caption}}
+  \label{fig:geometry}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Reference quantities. \todo{fill from system/forceCoeffs and the paper}}
+  \label{tab:reference}
+  \begin{tabular}{lll}
+    \toprule
+    Quantity & Symbol & Value \\
+    \midrule
+    Reference area      & $A_\mathrm{ref}$ & \todo{} \\
+    Reference length    & $l_\mathrm{ref}$ & \todo{} \\
+    Moment centre (CoG) & $x_\mathrm{CoG}$ & $0.4385\unit{m}$ \\
+    Freestream velocity & $U_\infty$       & $20\unit{m/s}$ \\
+    Reynolds number     & $\Rey$           & $\approx 3\times10^{5}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Wind-Tunnel Experiment}
+% Facility, balance, AoA range (-5 to 30 deg, pitch-and-pause), uncertainty bars, blockage
+% (approaching 10% at high AoA, above the 5% guideline \citep{Barlow1999}).
+\todo{Experimental set-up and uncertainty.}
+
+\subsection{Reference CFD}
+% Giannelis et al.: Fluent, wall-resolved fine grid (mean y+ < 1), SA with the strain/vorticity
+% production term \citep{DaclesMariani1995}, SST \citep{Menter1994}, realizable k-epsilon, with and
+% without curvature correction \citep{Spalart1997}. Their Fig. 10 values were extracted from the
+% vector graphics of the paper (postprocessing/extract_paper_cfd.py).
+\todo{Reference CFD and how the values were obtained.}

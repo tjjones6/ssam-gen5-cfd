@@ -1,0 +1,45 @@
+\section{Numerical Method}
+\label{sec:numerical-method}
+
+\subsection{Solvers}
+% OpenFOAM v2312 simpleFoam \citep{Weller1998}: steady incompressible SIMPLE, schemes
+% (second order, limitedLinear, limited corrected 0.33), wall treatment (nutUSpaldingWallFunction).
+% scFLOW: settings from scflow/*.sph.
+\todo{Solver settings for both codes.}
+
+\subsection{Turbulence Modelling}
+% Standard SA \citep{Spalart1992} in OpenFOAM vs the Dacles-Mariani variant in Fluent.
+\todo{Turbulence model and differences from the reference CFD.}
+
+\subsection{Computational Domain and Boundary Conditions}
+% Domain x -11.25..12, y 0..11.25, z -11.25..11.25 m; symmetry plane; inlet/outlet;
+% AoA set by the freestream direction (mesh not rotated).
+\todo{Domain and boundary conditions.}
+
+\subsection{Mesh Generation}
+\label{sec:mesh}
+% snappyHexMesh family: constant refinement ratio r = 4/3 on the background cell; scaled
+% prism-layer, transition and feature settings; layer-coverage settings (decisions.md,
+% 2026-12-06) and the resulting coverage.
+\todo{Meshing strategy and the grid family.}
+
+\begin{table}[htbp]
+  \centering
+  \caption{snappyHexMesh grid family (\code{openfoam/scripts/make\_mesh.sh}). \todo{cell counts after the rebuild}}
+  \label{tab:grids}
+  \begin{tabular}{lccccc}
+    \toprule
+    \multirow{2}{*}{Grid} & Background & Prism  & Expansion & Cells & Wall without \\
+         & cell [m]   & layers & ratio     & [M]   & layers [\%]  \\
+    \midrule
+    Coarse & 0.75     & 5 & 1.200 & \todo{} & \todo{} \\
+    Medium & 0.5625   & 7 & 1.147 & \todo{} & \todo{} \\
+    Fine   & 0.421875 & 9 & 1.108 & \todo{} & \todo{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Convergence Criteria and Force Averaging}
+% Fixed 2000 iterations for the grid study; coefficients averaged over the last 500 (grid
+% study) or 200 (AoA sweep) iterations.
+\todo{Iterative convergence and averaging.}
