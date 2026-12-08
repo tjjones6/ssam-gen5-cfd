@@ -41,8 +41,16 @@
   {../postprocessing/figures/residualConvergence/}
   {../postprocessing/figures/aeroCoeffConvergence/}
   {../postprocessing/figures/miscellaneous/}
+  {../postprocessing/figures/blenderRenders/}
 }
 \usepackage{float}
+% Float placement: LaTeX's defaults put any deferred float taller than half the text area on a
+% page of its own (\floatpagefraction 0.5) and allow only 70% of a page to be floats. Relaxed so
+% large figures sit at the top of a text page instead.
+\renewcommand{\topfraction}{0.85}        % max fraction of a page for floats at the top
+\renewcommand{\bottomfraction}{0.6}      % ... at the bottom
+\renewcommand{\textfraction}{0.1}        % min fraction of a page that must be text
+\renewcommand{\floatpagefraction}{0.75}  % a float page must be at least this full
 \usepackage[font=small, labelfont=bf, labelsep=period]{caption}
 \usepackage{subcaption}
 \usepackage{booktabs}

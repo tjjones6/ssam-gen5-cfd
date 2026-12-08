@@ -3,19 +3,19 @@
 <table>
   <tr>
     <td align="center">
-      <img src="postprocessing/figures/miscellaneous/ssam-gen5-iso.png" width="300">
+      <img src="postprocessing/figures/blenderRenders/geometry_realistic_iso.png" width="300">
       <br>
       <b>Isometric View</b>
     </td>
     <td align="center">
-      <img src="postprocessing/figures/miscellaneous/ssam-gen5-top.png" width="300">
+      <img src="postprocessing/figures/blenderRenders/geometry_realistic_top.png" width="300">
       <br>
       <b>Top View</b>
     </td>
     <td align="center">
-      <img src="postprocessing/figures/miscellaneous/ssam-gen5-side.png" width="300">
+      <img src="postprocessing/figures/blenderRenders/geometry_realistic_right.png" width="300">
       <br>
-      <b>Side View</b>
+      <b>Right View</b>
     </td>
   </tr>
 </table>
@@ -44,11 +44,12 @@ See [`docs/decisions.md`](docs/decisions.md) for the dated log of choices and th
 | Phase | What | Status |
 |---|---|---|
 | A | OpenFOAM on the paper's Pointwise grid | ✗ grid converts, but `simpleFoam` diverges ([decisions](docs/decisions.md)) |
-| B | snappyHexMesh grid family + GCI | ◐ grids built (r_eff 1.37, 1.33); SA GCI at 5/15/25°: CL, CD within 1–3%, CM not converged above 5° (`results/grid_convergence_SA.png`) |
-| C | OpenFOAM own-mesh polar (SA, SST) | ◐ SA on snappyCoarse, −5° to 30° |
+| B | snappyHexMesh grid family + GCI | ◐ grids rebuilt after the prism-layer fix (0.95M / 2.48M / 5.99M cells, r_eff 1.38, 1.34; [decisions](docs/decisions.md), 2026-12-06). SA at 5/15/25°, 2000 iterations: 5° and 15° converge oscillatorily (spread ≤ 2% in CL, CD); 25° converges monotonically in CM (0.131 / 0.139 / 0.145, Fluent SA 0.149) and is being continued to 3000 iterations |
+| C | OpenFOAM own-mesh polar (SA, SST) | ◐ SA −5° to 30° on the first coarse grid (`openfoamCoarseV1`, before the layer fix); SA at 5/15/25° on the rebuilt family; SST next, on medium |
 | D | scFLOW GCI + polar (SA, SST) | ◐ SA on snappyCoarse (CGNS), −5° to 30° in 5° steps |
 | E | Turbulence-model sensitivity (+ RKE) | ☐ |
 | F | Transition (SST-LM) at low AoA | ☐ |
+| G | SA-DDES at high AoA (`pimpleFoam`) | ☐ planned; needs a cluster (Euler or CHTC) |
 
 ## Repository layout
 
@@ -83,6 +84,9 @@ postprocessing/       compare_exp_cfd.py: OpenFOAM/scFLOW coefficients vs experi
                       plot_openfoam_convergence.py: residual / force histories of one case;
                       surface_breakdown.py: CM, y+ and layer coverage per surface region;
                       layer_coverage.py: prism-layer holes of a grid from the mesh alone (edges vs elsewhere);
+                      make_geometry_figure.py: geometry renders -> same-scale panels for the report's 2x2 geometry figure;
+                      blender_geometry.py: Blender renders of the geometry (top/front/right/iso, same scale) -> figures/blenderRenders/;
+                      make_render_stl.py: fine STEP tessellation for rendering -> geometry/aircraft_render.stl;
                       extract_paper_cfd.py: paper Fig. 10 vector plots -> experimentalData/paperCFD_fig10.csv;
                       plot_style.py: shared report figure style; figures/
 results/              committed: averaged-coefficient CSVs, GCI tables, figures
@@ -98,44 +102,188 @@ simulations/          meshes, cases and logs (gitignored, created by the scripts
       scflowCoarse/a05/   scFLOW results (.l log, .fph fields)
 ```
 
-## Quick start (WSL2 + OpenFOAM v2312)
+## How to run everything
+
+Every command runs from the repository root in WSL2 with OpenFOAM v2312 sourced, unless it says
+**Windows**. Steps are in the order the project uses them; each script's docstring/header has the
+full options. Names used below:
+
+- **level**: `xcoarse`, `coarse`, `medium`, `fine`, or a variant such as `mediumWake`
+  (mesh in `simulations/grids/snappy<Level>`)
+- **model**: `SA`, `SST`, `RKE`, `SSTLM` (cases in `simulations/cases/<turbulence model>/openfoam<Level>/`)
+- **AoA folder**: `a05` = 5°, `am05` = −5°, `a12.5` = 12.5°
+
+### Script index
+
+| Stage | Script | What it does | Writes |
+|---|---|---|---|
+| 1 Geometry | `openfoam/scripts/make_stl.py` | STEP → STL for snappyHexMesh (once) | `geometry/aircraft.stl` |
+| 2 Mesh | `openfoam/scripts/make_mesh.sh` | snappyHexMesh grid for a level or variant | `simulations/grids/snappy<Level>/` |
+| | `openfoam/scripts/level9_surface.py` | level-9 surface carried to the next level (called by `make_mesh.sh`) | `geometry/aircraftL9_<level>.stl` |
+| | `openfoam/scripts/surface_levels.py` | check: surface share at the finest level, per grid | terminal |
+| | `postprocessing/layer_coverage.py` | check: prism-layer holes (edges vs elsewhere) | terminal, `figures/miscellaneous/` |
+| 3 Run | `openfoam/scripts/make_case.sh` | one solver case (level, model, AoA) | `simulations/cases/...` |
+| | `<case>/Allrun` | decompose and run one case | `log.*`, `postProcessing/` |
+| | `openfoam/scripts/run_queue.sh` | run a list of new cases back to back | per case |
+| | `openfoam/scripts/continue_cases.sh` | continue finished cases to more iterations, then reconstruct | per case |
+| | `openfoam/scripts/benchmark_np.sh` | seconds per iteration vs process count | terminal |
+| 4 Monitor | `openfoam/scripts/coeffs.sh` | CL, CD, CM per iteration (`-f` to follow) | terminal |
+| | `postprocessing/plot_openfoam_convergence.py` | residual and force histories of one case | `figures/residualConvergence/`, `figures/aeroCoeffConvergence/` |
+| 5 Grid study | `postprocessing/grid_convergence.py` | GCI (Celik et al. 2008) for CL, CD, CM | `figures/gridConvergence/`, CSV |
+| | `postprocessing/compare_grids_paper.py` | coarse/medium/fine vs Fluent SA and experiment | `figures/aoaSweep/grids_vs_paper_*.png` |
+| | `postprocessing/surface_breakdown.py` | CM, y+ and layer coverage per surface region | terminal |
+| 6 Validation | `postprocessing/extract_paper_cfd.py` | the paper's Fluent results from its Figure 10 (once) | `experimentalData/paperCFD_fig10.csv` |
+| | `postprocessing/compare_exp_cfd.py` | AoA sweep vs experiment and Fluent | `figures/aoaSweep/`, CSV |
+| 7 scFLOW | `openfoam/scripts/foam_to_cgns.py` | OpenFOAM mesh → CGNS | `simulations/grids/snappyToCgns<Level>/` |
+| 8 Figures | `postprocessing/make_render_stl.py` | fine STEP tessellation for rendering (once) | `geometry/aircraft_render.stl` |
+| | `postprocessing/blender_geometry.py` | **Windows** Blender renders, third-angle views at one scale | `figures/blenderRenders/` |
+| | `postprocessing/make_geometry_figure.py` | legacy: ParaView screenshots → same-scale panels | `figures/miscellaneous/geometry_panel_*.png` |
+| | `postprocessing/plot_style.py` | shared figure style (imported, not run) | – |
+| 9 Report | `report/` + `latexmk` | build the LaTeX report | `report/build/main.pdf` |
+| Archive | `openfoam/scripts/paper_grid/` | Phase A: the paper's Pointwise grids → OpenFOAM (diverged) | `simulations/grids/pointwise<Level>/` |
+
+### 1. Geometry (once)
+
+Needs `geometry/gen5_half.step` from Zenodo and gmsh.
 
 ```bash
-# 0. once: surface for snappyHexMesh (needs geometry/gen5_half.step and gmsh)
 python3 openfoam/scripts/make_stl.py
+```
 
-# 1. mesh on 6 processes (~3 min for coarse) -> simulations/grids/snappyCoarse
+### 2. Meshes
+
+Build the levels in order, because each level reuses the previous level's level-9 surface.
+The optional second argument is the process count (default 6).
+
+```bash
 openfoam/scripts/make_mesh.sh coarse
+openfoam/scripts/make_mesh.sh medium
+openfoam/scripts/make_mesh.sh fine
+```
 
-# 2. a case, then run it (inside tmux for long runs)
-openfoam/scripts/make_case.sh coarse SA 4
-cd simulations/cases/spalartAllmaras/openfoamCoarse/a04 && ./Allrun     # logs in log.*
-openfoam/scripts/coeffs.sh simulations/cases/spalartAllmaras/openfoamCoarse/a04 -f   # watch CL/CD/CM
+Check the grid family (no solution needed):
 
-# 3. several cases overnight: list case folders in a text file
-openfoam/scripts/run_queue.sh simulations/queue.txt
+```bash
+python3 openfoam/scripts/surface_levels.py simulations/grids/snappy{Coarse,Medium,Fine}
+python3 postprocessing/layer_coverage.py coarse medium fine --plot
+```
 
-# 4. compare with the wind tunnel (OpenFOAM and/or scFLOW case folders; solver detected per case)
-python3 postprocessing/compare_exp_cfd.py simulations/cases/spalartAllmaras/openfoamCoarse \
-    simulations/cases/spalartAllmaras/scflowCoarse --labels "OpenFOAM SA" "scFLOW SA" \
-    --plot results/coarse_SA_openfoam_scflow.png --csv results/coarse_SA_openfoam_scflow.csv
+Sensitivity variants (`openfoam/snappyMeshTemplate/variants/<name>/`) build the same way:
+`openfoam/scripts/make_mesh.sh mediumWake`.
 
-# 5. mesh for scFLOW (needs the meshio venv and the CGNS library: apt install cgns-convert)
+### 3. Run cases
+
+One case, then run it (use tmux for long runs). The optional 4th argument of `make_case.sh`
+fixes the iteration count and turns the convergence check off, as in the grid study.
+
+```bash
+openfoam/scripts/make_case.sh medium SA 25 2000
+simulations/cases/spalartAllmaras/openfoamMedium/a25/Allrun
+```
+
+Several new cases overnight: list one case folder per line in a text file.
+
+```bash
+openfoam/scripts/run_queue.sh simulations/queue_sa_medium.txt
+```
+
+Continue finished cases (e.g. the grid study to 3000 iterations). It reconstructs the latest
+time and removes `processor*` itself, so no separate `reconstructPar` is needed:
+
+```bash
+openfoam/scripts/continue_cases.sh 3000 simulations/cases/spalartAllmaras/openfoam{Coarse,Medium,Fine}/a25
+```
+
+Process count: `numberOfSubdomains` in the case's `system/decomposeParDict` (the template's
+value is used by new cases); `openfoam/scripts/benchmark_np.sh medium 4 6 8` measures the speed-up.
+
+### 4. Monitor convergence
+
+```bash
+openfoam/scripts/coeffs.sh simulations/cases/spalartAllmaras/openfoamFine/a25 -f
+python3 postprocessing/plot_openfoam_convergence.py fine 25
+python3 postprocessing/plot_openfoam_convergence.py fine 25 --forces
+```
+
+### 5. Grid study
+
+After every grid has reached the same iteration count (means of the last 500 iterations):
+
+```bash
+python3 postprocessing/grid_convergence.py --csv results/grid_convergence_SA.csv
+python3 postprocessing/compare_grids_paper.py
+python3 postprocessing/surface_breakdown.py simulations/cases/spalartAllmaras/openfoam{Medium,Fine}/a25
+```
+
+`compare_grids_paper.py` skips cases with fewer than 1000 iterations (still running).
+
+### 6. Validation against the experiment
+
+`experimentalData/paperCFD_fig10.csv` is committed; regenerate it only if needed
+(`python3 postprocessing/extract_paper_cfd.py`, reads the paper PDF in `docs/`).
+
+```bash
+python3 postprocessing/compare_exp_cfd.py simulations/cases/spalartAllmaras/openfoamMedium --paper SA SST
+python3 postprocessing/compare_exp_cfd.py simulations/cases/{spalartAllmaras,kOmegaSST}/openfoamMedium \
+    --paper SA SST --plot postprocessing/figures/aoaSweep/aoa_sweep_SA_SST.png
+```
+
+### 7. scFLOW mesh
+
+Needs the meshio venv and the CGNS library (`apt install cgns-convert`).
+
+```bash
 ~/.venvs/meshio/bin/python openfoam/scripts/foam_to_cgns.py simulations/grids/snappyCoarse \
     simulations/grids/snappyToCgnsCoarse/snappyCoarse.cgns
 ```
 
-Cases run on 4 processes (meshing on 6); more is no faster on this laptop, see `benchmark_np.sh` (`numberOfSubdomains` in the template's `system/decomposeParDict`).
+### 8. Geometry figures (Blender)
+
+Once, in WSL: the fine render tessellation.
+
+```bash
+python3 postprocessing/make_render_stl.py
+```
+
+Then on **Windows** (PowerShell), with Blender 4.2 or newer from blender.org:
+
+```powershell
+cd \\wsl.localhost\Ubuntu\<path-to>\ssam-gen5-cfd     # the repo, seen from Windows
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python postprocessing/blender_geometry.py -- --style realistic --hdri sunset --gpu
+```
+
+Useful options: `--paint R G B` (paint colour), `--hdri studio|city|courtyard|sunset`,
+`--views iso`, `--out <folder>` (to compare without replacing the report's renders),
+`--style technical` (outlined look). The report's Figure 1 reads `postprocessing/figures/blenderRenders/geometry_realistic_*.png`.
+
+### 9. Report
+
+```bash
+cd report && latexmk
+```
+
+The PDF is `report/build/main.pdf` (ignored by git). Figures are read straight from
+`postprocessing/figures/` (including `blenderRenders/`), so rerunning a plotting script and
+rebuilding updates the report.
+
+### Archive: Phase A (the paper's Pointwise grids)
+
+These convert cleanly but `simpleFoam` diverged on them (`docs/decisions.md`, 2026-11-30):
+
+```bash
+openfoam/scripts/paper_grid/make_pw_mesh.sh coarse
+```
+
 One solver template serves every mesh level, so the grids differ only in the mesh.
 
 **Grid family** (`make_mesh.sh` presets, refinement ratio r = 4/3; see `docs/decisions.md`):
 
 | Level | baseCell [m] | Background | Prism layers × expansion | nCellsBetweenLevels | resolveFeatureAngle | Cells |
 |---|---|---|---|---|---|---|
-| xcoarse | 1.0 | 23 × 11 × 22 | 4 × 1.275 | 2 | 40° | ~0.4M (fits scFLOW Student) |
-| coarse | 0.75 | 31 × 15 × 30 | 5 × 1.20 | 3 | 30° | 0.93M |
-| medium | 0.5625 | 41 × 20 × 40 | 7 × 1.147 | 4 | 22.5° | ~2.2M |
-| fine | 0.421875 | 55 × 27 × 53 | 9 × 1.108 | 5 | 16.875° | ~5.2M |
+| xcoarse | 1.0 | 23 × 11 × 22 | 4 × 1.275 | 2 | 40° | ~0.4M (fits scFLOW Student; not rebuilt) |
+| coarse | 0.75 | 31 × 15 × 30 | 5 × 1.20 | 3 | 30° | 0.95M |
+| medium | 0.5625 | 41 × 20 × 40 | 7 × 1.147 | 4 | 22.5° | 2.48M |
+| fine | 0.421875 | 55 × 27 × 53 | 9 × 1.108 | 5 | 16.875° | 5.99M |
 
 Refinement levels and regions are identical on every level. The layer count grows so the
 total layer thickness stays within 3% of coarse while the first cell shrinks, and the
@@ -144,14 +292,23 @@ wherever the previous level reached it (`geometry/aircraftL9_<previous>.stl`, ma
 automatically), so no part of the surface gets coarser as the grid is refined. Build the
 levels in order: coarse, medium, fine.
 
-| Built | Cells | Level-9 surface | Locally coarser than previous | Layers (of target) | Max non-orth. |
-|---|---|---|---|---|---|
-| snappyCoarse | 929,061 | 72.4% | – | 4.26 of 5, 89.2% thick | 64.9° |
-| snappyMedium | 2,378,673 | 86.1% | 0.1% | 5.68 of 7, 89.4% thick | 65.0° |
-| snappyFine | 5,601,536 | 93.7% | 0.1% | 6.91 of 9, 87.1% thick | 65.0° |
+The layer settings in the template were revised on 2026-12-06 (medial-axis thinning, relaxed
+quality checks; `docs/decisions.md`): the first family left 2.5 / 5.1 / 11.7% of the wall
+without layers, which confounded the CM grid study. Those grids' cases are kept as
+`openfoam<Level>V1`. The current family:
 
-Effective ratios from cell counts: coarse → medium (2378673 / 929061)^(1/3) = 1.37,
-medium → fine (5601536 / 2378673)^(1/3) = 1.33.
+| Built | Cells | Level-9 surface | Locally coarser than previous | Layers (of target), thickness | Wall without layers | Max non-orth. |
+|---|---|---|---|---|---|---|
+| snappyCoarse | 953,212 | 72.5% | – | 4.57 of 5, 94.0% | 0.7% | 74.8° |
+| snappyMedium | 2,483,154 | 86.2% | 0.1% | 6.36 of 7, 95.6% | 2.2% | 75.0° |
+| snappyFine | 5,989,727 | 93.7% | 0.1% | 8.21 of 9, 96.7% | 4.5% | 75.0° |
+
+Wall without layers is from `layer_coverage.py`; nearly all of it is the band along sharp edges.
+The relaxed quality checks let a few faces past 70° non-orthogonality (56 / 337 / 708 faces,
+flagged by `checkMesh`); `simpleFoam` runs on all three without problems.
+
+Effective ratios from cell counts: coarse → medium (953212 → 2483154) r = 1.38,
+medium → fine (2483154 → 5989727) r = 1.34.
 For the GCI, use r = (N_fine / N_coarse)^(1/3) from the actual cell counts.
 
 Grid axes: x aft from the nose, y to starboard (symmetry plane y = 0), z up. The Zenodo geometry and grids are built for a 1.0 m aircraft; everything here is scaled to the 0.75 m wind-tunnel model so the paper's Table 1 reference values apply directly.

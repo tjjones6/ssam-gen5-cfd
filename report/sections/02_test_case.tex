@@ -6,10 +6,37 @@
 % values (area, chord, moment centre at the CoG, x = 0.4385 m) in a table.
 \todo{Geometry description and reference quantities.}
 
+% Blender renders from postprocessing/blender_geometry.py --style realistic --hdri sunset (in
+% postprocessing/figures/blenderRenders/; fine tessellation from make_render_stl.py). Third-angle projection:
+% top view above the front view (nose down), right view beside it (nose left), isometric from
+% the front-right-top corner. All four views are orthographic at one scale: every panel has the
+% same pixel width and the subfigures have equal widths.
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\textwidth]{ssam-gen5-iso.png}
-  \caption{The SSAM-Gen5 model. \todo{caption}}
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{geometry_realistic_top.png}
+    \caption{Top}\label{fig:geometry-top}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{geometry_realistic_iso.png}
+    \caption{Isometric}\label{fig:geometry-iso}
+  \end{subfigure}
+
+  \vspace{0.6\baselineskip}
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{geometry_realistic_front.png}
+    \caption{Front}\label{fig:geometry-front}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{geometry_realistic_right.png}
+    \caption{Right}\label{fig:geometry-right}
+  \end{subfigure}
+  \caption{The SSAM-Gen5 model in third-angle projection. All four views, including the
+    isometric view, are drawn to the same scale. \todo{caption: dimensions, reference length/area}}
   \label{fig:geometry}
 \end{figure}
 
