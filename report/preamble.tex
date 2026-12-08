@@ -16,7 +16,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\nouppercase{\leftmark}}
-\fancyhead[R]{\small SSAM-Gen5 RANS Validation}
+\fancyhead[R]{\small SSAM-Gen5 RANS and DDES Validation}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \setlength{\headheight}{14pt}
@@ -54,10 +54,11 @@
 % ---- references and links (hyperref and cleveref last) ------------------------
 \usepackage[numbers, sort&compress]{natbib}
 \usepackage[nottoc]{tocbibind}      % references listed in the table of contents
+\settocbibname{References}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage[capitalise, noabbrev]{cleveref}
-\hypersetup{pdftitle={RANS Validation of the SSAM-Gen5 Generic Fighter Model}}
+\hypersetup{pdftitle={Validation of RANS and Hybrid RANS-LES Simulations of the SSAM-Gen5 Generic Fighter Model}}
 
 % ---- project macros ------------------------------------------------------------
 % coefficients and flow quantities
@@ -79,7 +80,12 @@
 \newcommand{\code}[1]{\texttt{#1}}
 % turbulence models
 \newcommand{\SA}{SA}
-\newcommand{\SST}{$k$--$\omega$ SST}
+\newcommand{\SST}{\ensuremath{k}--\ensuremath{\omega} SST}
+\newcommand{\DDES}{SA-DDES}
 % drafting: \todo{...} prints a red note; set \drafttrue/\draftfalse in main.tex
 \newif\ifdraft
 \newcommand{\todo}[1]{\ifdraft{\color{red}\textbf{[TODO: #1]}}\fi}
+% figure that does not exist yet: \placeholder[width]{text} draws a framed box (keeps the build
+% working); replace with \includegraphics once the plot is made
+\newcommand{\placeholder}[2][\textwidth]{%
+  \fbox{\parbox[c][0.28\textheight][c]{\dimexpr#1-2\fboxsep-2\fboxrule}{\centering\color{gray}#2}}}

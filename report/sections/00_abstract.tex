@@ -1,7 +1,24 @@
 \begin{abstract}
-% One paragraph, ~200 words: aim, method (codes, model, grids), main findings with numbers,
-% and the one-sentence conclusion. Write it last.
-\todo{Abstract: aim; OpenFOAM simpleFoam and scFLOW, Spalart--Allmaras, snappyHexMesh grid family;
-agreement in $\CL$, $\CD$, $\CM$ against Giannelis et al.\ (2023); grid-convergence and
-prism-layer findings; conclusion.}
+% SAMPLE ABSTRACT to start from. Numbers marked [..] are placeholders; the SA numbers are
+% preliminary (grid study at 25 deg with the medium value from the mediumLayers run) and must be
+% updated from the final grid_convergence.py / compare_exp_cfd.py output. Aim for ~200-250 words.
+The Sydney Standard Aerodynamic Model Gen5 (SSAM-Gen5) is an open generic fifth-generation
+fighter configuration with published geometry, grids and low-speed wind-tunnel data
+\citep{Giannelis2023}. This work assesses how well steady Reynolds-averaged Navier--Stokes (RANS)
+simulations predict its longitudinal aerodynamics at $U_\infty = 20\unit{m/s}$
+($\Rey \approx 3\times10^{5}$), from attached flow to the vortex-dominated regime up to
+$\AoA = 30\degree$, and what a hybrid RANS--LES approach adds at high incidence. Simulations were
+run in \openfoam{} (\code{simpleFoam}) with the Spalart--Allmaras (SA) and \SST{} models on a
+family of three geometrically similar snappyHexMesh grids (0.95--6.0 million cells), and
+cross-checked with \scflow{}. A grid-convergence study following the Grid Convergence Index
+procedure showed that the pitching moment at high incidence is governed less by the off-body
+resolution than by the coverage of the near-wall prism layers: filling layer gaps on about 3\% of
+the wetted area raised $\CM$ at $25\degree$ by 14\%. With consistent layers the SA pitching moment
+converges monotonically (observed order $\approx 1.5$) toward an extrapolated value within
+[3]\% of the wall-resolved reference CFD, with a fine-grid uncertainty of about 8\%. Lift and drag
+agree with the experiment within [..] up to $\AoA \approx [..]\degree$, whereas all models
+over-predict the nose-up pitching moment beyond the pitch break near $12\degree$. \SST{} [..]
+relative to SA. A delayed detached-eddy simulation (\DDES{}) at $\AoA = [30]\degree$ [..].
+The results identify near-wall mesh consistency as a prerequisite for meaningful grid studies
+on this class of configuration, and [one-sentence conclusion on model choice / DDES].
 \end{abstract}

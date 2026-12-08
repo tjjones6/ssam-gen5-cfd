@@ -19,6 +19,30 @@
   \label{fig:grid-convergence}
 \end{figure}
 
+% Grid family against the reference CFD (fig:grids-vs-paper; postprocessing/compare_grids_paper.py).
+% Talking points:
+%  - 5 deg: the three grids agree to within ~2% in CL/CD and +-0.0013 in CM, but converge
+%    oscillatorily (medium is the outlier), with differences of the order of the coarse/medium
+%    limit-cycle amplitude: report half the range as the uncertainty instead of a GCI.
+%  - 25 deg: CM converges monotonically towards Fluent SA (0.131, 0.139, 0.145 vs 0.149); CL and
+%    CD move slightly above Fluent with refinement.
+%  - The bottom row shows the grid trend is small relative to the experiment's offset from both
+%    CFD codes at high AoA: the remaining CM gap to experiment is a modelling, not grid, error.
+\Cref{fig:grids-vs-paper} compares the three grids with the reference \fluent{} \SA{} solution
+on the authors' fine grid and with the experiment. \todo{Discuss the grid trend relative to the
+reference CFD.}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{grids_vs_paper_spalartAllmaras.png}
+  \caption{\openfoam{} \SA{} on the coarse, medium and fine grids against the experiment and the
+    \fluent{} \SA{} results of \citet{Giannelis2023}. Top: force coefficients against angle of
+    attack. Bottom: difference from the \fluent{} \SA{} curve, interpolated to the same angle.
+    Grid points are offset slightly in $\AoA$ for legibility; coefficients are the mean of the
+    last 500 iterations. \todo{add fine $15\degree$ when complete}}
+  \label{fig:grids-vs-paper}
+\end{figure}
+
 % Optional side-by-side panels, e.g. layer coverage before and after:
 % \begin{figure}[htbp]
 %   \centering

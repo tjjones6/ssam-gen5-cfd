@@ -3,14 +3,28 @@
 
 % Motivation: vortex-dominated flows over fifth-generation fighter configurations, why
 % validation data and open benchmark models matter, the SSAM-Gen5 model \citep{Giannelis2023}.
+% Why RANS struggles with vortex breakdown and separated flow at high AoA, and where hybrid
+% RANS--LES (DES/DDES) is used instead \citep{Spalart2006}.
 \todo{Motivation and context.}
 
-% Aim and scope of this work: the questions the report answers (see README "questions").
-\todo{Aim and objectives.}
+% Aim and scope of this work (README "questions").
+\todo{Aim, refine the list:}
+The objectives of this work are to:
+\begin{enumerate}
+  \item quantify the discretisation error of steady RANS predictions of $\CL$, $\CD$ and $\CM$
+        on a family of snappyHexMesh grids at attached ($5\degree$), post-pitch-break
+        ($15\degree$) and vortex-dominated ($25\degree$) conditions;
+  \item validate the Spalart--Allmaras predictions through the incidence range against the
+        wind-tunnel data and the authors' \fluent{} results, in \openfoam{} and \scflow{};
+  \item assess the sensitivity to the turbulence model by comparing SA with \SST{};
+  \item evaluate whether a delayed detached-eddy simulation (\DDES{}) improves the
+        high-incidence predictions relative to steady RANS, and at what cost.
+\end{enumerate}
 
 % Outline of the report.
 The test case and experimental data are described in \cref{sec:test-case}, the numerical
 method in \cref{sec:numerical-method}, and the verification of the simulations (iterative and
 grid convergence) in \cref{sec:verification}. \Cref{sec:results} compares the predictions with
-the experiment and with the authors' \fluent{} results, \cref{sec:discussion} discusses the
-differences, and \cref{sec:conclusions} concludes.
+the experiment and with the authors' \fluent{} results, first for SA, then between turbulence
+models and for \DDES{}. \Cref{sec:discussion} discusses the differences, and
+\cref{sec:conclusions} concludes.

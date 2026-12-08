@@ -2,14 +2,44 @@
 \label{sec:numerical-method}
 
 \subsection{Solvers}
-% OpenFOAM v2312 simpleFoam \citep{Weller1998}: steady incompressible SIMPLE, schemes
-% (second order, limitedLinear, limited corrected 0.33), wall treatment (nutUSpaldingWallFunction).
-% scFLOW: settings from scflow/*.sph.
+% OpenFOAM v2312 \citep{Weller1998, OpenFOAMv2312}: simpleFoam, steady incompressible SIMPLE,
+% schemes (second order, limitedLinear, limited corrected 0.33), wall treatment
+% (nutUSpaldingWallFunction, valid at any y+). scFLOW: settings from scflow/*.sph.
+% DDES: pimpleFoam (transient PIMPLE), see \cref{sec:ddes-setup}.
 \todo{Solver settings for both codes.}
 
 \subsection{Turbulence Modelling}
-% Standard SA \citep{Spalart1992} in OpenFOAM vs the Dacles-Mariani variant in Fluent.
-\todo{Turbulence model and differences from the reference CFD.}
+\label{sec:turbulence}
+% Framework and intuition from \citet{Pope2000}: the Reynolds-stress closure problem and the
+% turbulent-viscosity (Boussinesq) hypothesis and its limits (ch. 10, turbulent-viscosity
+% models), Reynolds-stress models (ch. 11), LES (ch. 13); hybrid RANS-LES from
+% \citet{Spalart2006, Spalart2009}. Model-by-model guidance also in \citet{Wilcox2006}.
+%
+% Talking points (strengths -> where each underperforms, tied to this flow):
+%  - All three are linear eddy-viscosity models: the Reynolds stresses follow the mean strain,
+%    so anisotropy, streamline curvature and system rotation are not captured. In a vortex core
+%    the strain is high but the flow is nearly solid-body rotation, so standard models produce
+%    too much eddy viscosity and diffuse the vortices -> rotation/curvature corrections
+%    (\citealp{DaclesMariani1995}: the Fluent SA variant; \citealp{Spalart1997}: the -CC models).
+%  - SA \citep{Spalart1992}: one transport equation, calibrated for aerodynamic flows (attached
+%    boundary layers, mild adverse pressure gradients, wakes); cheap and robust, the default
+%    for external aerodynamics. Weaker for free shear flows, massive separation and vortex-
+%    dominated flow, and fully turbulent (no transition: relevant at Re ~ 3e5).
+%  - SST \citep{Menter1994, Menter2003}: k-omega near walls (good in adverse pressure gradients,
+%    no damping functions) blended into k-epsilon away from them (removes k-omega's freestream
+%    sensitivity), with the shear-stress limiter that delays the over-prediction of eddy
+%    viscosity in adverse pressure gradients -> usually better separation onset than SA.
+%    Same eddy-viscosity limitations in vortices; the paper finds SST lower than SA in CL and CM
+%    at high AoA.
+%  - SA-DDES \citep{Spalart2006}: RANS in the attached boundary layers, LES where the grid can
+%    resolve the separated eddies (vortex breakdown, the burst vortex over the fins). Needs a
+%    transient run, an LES-quality grid in the separated region and long averaging; the
+%    shielding function protects the boundary layer from grid-induced separation; the "grey
+%    area" between RANS and LES can delay resolved turbulence.
+%  - Wall treatment: OpenFOAM runs here with wall functions (y+ ~ 10, nutUSpaldingWallFunction)
+%    vs wall-resolved y+ < 1 in the paper.
+\todo{The three models, where each performs well and poorly, their wall treatment, and the
+differences from the reference CFD.}
 
 \subsection{Computational Domain and Boundary Conditions}
 % Domain x -11.25..12, y 0..11.25, z -11.25..11.25 m; symmetry plane; inlet/outlet;
@@ -25,16 +55,17 @@
 
 \begin{table}[htbp]
   \centering
-  \caption{snappyHexMesh grid family (\code{openfoam/scripts/make\_mesh.sh}). \todo{cell counts after the rebuild}}
+  \caption{snappyHexMesh grid family (\code{openfoam/scripts/make\_mesh.sh}). Wall without layers from
+    \code{layer\_coverage.py}; almost all of it is the band along sharp edges.}
   \label{tab:grids}
   \begin{tabular}{lccccc}
     \toprule
     \multirow{2}{*}{Grid} & Background & Prism  & Expansion & Cells & Wall without \\
          & cell [m]   & layers & ratio     & [M]   & layers [\%]  \\
     \midrule
-    Coarse & 0.75     & 5 & 1.200 & \todo{} & \todo{} \\
-    Medium & 0.5625   & 7 & 1.147 & \todo{} & \todo{} \\
-    Fine   & 0.421875 & 9 & 1.108 & \todo{} & \todo{} \\
+    Coarse & 0.75     & 5 & 1.200 & 0.95 & 0.7 \\
+    Medium & 0.5625   & 7 & 1.147 & 2.48 & 2.2 \\
+    Fine   & 0.421875 & 9 & 1.108 & 5.99 & 4.5 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -43,3 +74,35 @@
 % Fixed 2000 iterations for the grid study; coefficients averaged over the last 500 (grid
 % study) or 200 (AoA sweep) iterations.
 \todo{Iterative convergence and averaging.}
+
+\subsection{Delayed Detached-Eddy Simulation Set-Up}
+\label{sec:ddes-setup}
+% Earlier exploration (decisions.md, 2026-12-01; shelved 2026-12-03, to be rebuilt):
+%  - angle: 30 deg, where steady SA under-predicts CL most (coarse polar: 1.445 vs 1.513);
+%  - mesh: dedicated grid with refinement in the LES region (above the wing and along the wake);
+%    the RANS grids are too coarse there (3-12 mm above the wing, 23 mm in the wake on coarse);
+%  - time step: set by the ~1 mm surface cells; maxCo 3 (dt ~ 2e-5 s) keeps Co ~ 0.2 in the LES
+%    region; started from the RANS solution;
+%  - averaging: 0.1 s washout, then 0.2 s (~5 body flow-throughs, ~15,000 steps); report the mean
+%    and the RMS / spectrum of the coefficients;
+%  - limitations: one mesh, one angle, short window: an exploratory comparison with RANS, not a
+%    mesh-converged DDES result.
+\todo{DDES mesh, time step, averaging window and cost.}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of the simulations. \todo{complete}}
+  \label{tab:runs}
+  \begin{tabular}{llll}
+    \toprule
+    Model & Code / solver & Grids & Angles of attack \\
+    \midrule
+    SA      & \openfoam{} \code{simpleFoam} & coarse, medium, fine & $5\degree$, $15\degree$, $25\degree$ (grid study) \\
+    SA      & \openfoam{} \code{simpleFoam} & medium               & $-5\degree$ to $30\degree$ \\
+    SA      & \scflow{}                     & coarse               & $-5\degree$ to $30\degree$ \\
+    \SST{}  & \openfoam{} \code{simpleFoam} & medium               & \todo{} \\
+    \DDES{} & \openfoam{} \code{pimpleFoam} & \todo{}             & $30\degree$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+

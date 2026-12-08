@@ -79,6 +79,7 @@ scflow/
   scflowTemplatesSA/    scFLOW settings (.sph); the .pph/.gph projects stay local (gitignored, >100 MB)
 postprocessing/       compare_exp_cfd.py: OpenFOAM/scFLOW coefficients vs experiment and the paper's CFD (table, plot, CSV);
                       grid_convergence.py: grid convergence index (Celik et al. 2008);
+                      compare_grids_paper.py: SA coarse/medium/fine vs the paper's Fluent SA and experiment, with offsets;
                       plot_openfoam_convergence.py: residual / force histories of one case;
                       surface_breakdown.py: CM, y+ and layer coverage per surface region;
                       layer_coverage.py: prism-layer holes of a grid from the mesh alone (edges vs elsewhere);

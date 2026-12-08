@@ -1,10 +1,13 @@
 \section{Results}
 \label{sec:results}
 
-\subsection{Force and Moment Coefficients Through the AoA Range}
+\subsection{Spalart--Allmaras Predictions Through the AoA Range}
+\label{sec:results-sa}
 % CL, CD, CM against experiment and Fluent SA: agreement up to ~20 deg, the pitch break at
-% ~12 deg, high-AoA CM above the experiment.
-\todo{Comparison with experiment and reference CFD.}
+% ~12 deg, high-AoA CM above the experiment; OpenFOAM vs scFLOW. The grid family against Fluent
+% SA is in fig:grids-vs-paper (Verification).
+\todo{Comparison with experiment and reference CFD; the grid dependence is shown in
+\cref{fig:grids-vs-paper}.}
 
 \begin{figure}[htbp]
   \centering
@@ -12,6 +15,58 @@
   \caption{Lift, drag and pitching-moment coefficients against angle of attack: \openfoam{}
     and \scflow{} (Spalart--Allmaras), experiment and \fluent{} \SA{} \citep{Giannelis2023}.}
   \label{fig:aoa-sweep}
+\end{figure}
+
+\subsection{Turbulence-Model Sensitivity: SA and \texorpdfstring{\SST{}}{k-omega SST}}
+\label{sec:results-sst}
+% Same grid (medium) and settings; differences in CL slope break, vortex strength and CM at
+% high AoA. Compare the SA-SST spread with the paper's (Fluent SST is lower in CL and CM at high
+% AoA). compare_exp_cfd.py can plot both:
+%   python3 postprocessing/compare_exp_cfd.py simulations/cases/{spalartAllmaras,kOmegaSST}/openfoamMedium \
+%       --paper SA SST --plot postprocessing/figures/aoaSweep/aoa_sweep_SA_SST.png
+\todo{SA vs SST.}
+
+\begin{figure}[htbp]
+  \centering
+  \placeholder{aoa\_sweep\_SA\_SST.png: SA and SST on the medium grid with the experiment and
+    \fluent{} SA/SST}
+  % \includegraphics[width=\textwidth]{aoa_sweep_SA_SST.png}
+  \caption{Turbulence-model sensitivity: \openfoam{} SA and \SST{} on the medium grid, with the
+    experiment and the \fluent{} SA and SST results \citep{Giannelis2023}.}
+  \label{fig:sa-sst}
+\end{figure}
+
+\subsection{Delayed Detached-Eddy Simulation at High Incidence}
+\label{sec:results-ddes}
+% Time-averaged CL, CD, CM vs steady SA and the experiment (incl. its error bar, which reflects
+% the unsteadiness); coefficient history and spectrum; instantaneous vortex structures
+% (Q-criterion) vs the steady SA field; is the cost justified?
+\todo{DDES results.}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Time-averaged coefficients of the \DDES{} at $\AoA = 30\degree$ compared with steady
+    RANS and the experiment. \todo{fill}}
+  \label{tab:ddes}
+  \begin{tabular}{lccc}
+    \toprule
+    & $\CL$ & $\CD$ & $\CM$ \\
+    \midrule
+    Experiment          & \todo{} & \todo{} & \todo{} \\
+    SA (steady RANS)    & \todo{} & \todo{} & \todo{} \\
+    \SST{} (steady RANS) & \todo{} & \todo{} & \todo{} \\
+    \DDES{} (mean)      & \todo{} & \todo{} & \todo{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \placeholder[0.48\textwidth]{SA steady: vortex system (ParaView)}\hfill
+  \placeholder[0.48\textwidth]{\DDES{}: instantaneous Q-criterion (ParaView)}
+  \caption{Vortex structures at $\AoA = 30\degree$: steady SA (left) and an instantaneous
+    \DDES{} solution (right). \todo{caption}}
+  \label{fig:ddes-flow}
 \end{figure}
 
 \subsection{Flow Field}
