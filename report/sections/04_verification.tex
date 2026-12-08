@@ -2,44 +2,166 @@
 \label{sec:verification}
 
 \subsection{Iterative Convergence}
-% Residual and coefficient histories (appendix A); the nuTilda residual stall at high AoA.
-\todo{Iterative convergence; refer to \cref{app:convergence}.}
+\label{sec:iterative-convergence}
+The coefficient and residual histories of the grid-study cases are given in
+\cref{app:convergence}. The residuals stall rather than converge, as is common for steady RANS of
+separated flow on unstructured grids (\cref{sec:averaging}), so the iterative error is judged from
+the coefficients. The fine grid converges to a nearly fixed value: over the last 500 iterations at
+$5\degree$ and $15\degree$, $\CL$ varies by less than $\pm0.0005$ and $\CM$ by less than
+$\pm0.0003$. The coarse and medium grids instead settle into limit cycles with a period of a few
+tens of iterations and an amplitude of about $\pm0.003$ in $\CL$ and $\pm0.002$ in $\CM$. Such a
+cycle in a steady solver usually points to a local cell-quality or limiter issue, but its mean is
+stable: on both grids the means over 200 and 500 iterations agree to $10^{-4}$, and at $25\degree$
+the coarse and medium means changed by less than $10^{-4}$ between 2000 and 3000 iterations. The
+remaining iterative error in the window means is therefore at least an order of magnitude below
+the differences between grids.
+
+The one exception is the fine grid at $25\degree$, where $\CL$, $\CD$ and $\CM$ were still rising
+slowly at 2000 iterations (by about $+0.005$, $+0.002$ and $+0.001$ per 1000 iterations) and the
+run was extended to 3000. An exponential fit to the history from iteration 1400 gives a
+time constant of about 450 iterations and a remaining drift of $+0.0008$, $+0.0003$ and
+$+0.0002$, small compared with the grid effect.
+\todo{replace with the final 3000-iteration drift.}
 
 \subsection{Grid Convergence}
-% GCI procedure \citep{Celik2008, Roache1994, Slater2008}, observed order, monotonic vs
-% oscillatory convergence; turbulent-flow grid convergence caveats \citep{Diskin2015}.
-% The effect of prism-layer coverage on CM (wake and layer sensitivity tests).
-\todo{Grid convergence results and discussion.}
+\label{sec:grid-convergence}
+% Refs: GCI procedure \citep{Celik2008, Roache1994, Slater2008}; turbulent-flow caveats \citep{Diskin2015}.
+The discretisation error is estimated following \citet{Celik2008}. For three grids with
+refinement ratios $r_{21}$ (medium to fine) and $r_{32}$ (coarse to medium) and solutions
+$\phi_1$, $\phi_2$, $\phi_3$ (fine to coarse), the changes $\varepsilon_{21} = \phi_2 - \phi_1$
+and $\varepsilon_{32} = \phi_3 - \phi_2$ define the convergence ratio
+$R = \varepsilon_{21}/\varepsilon_{32}$. Convergence is monotonic for $0 < R < 1$, oscillatory for
+$R < 0$ and divergent for $R > 1$. Only for monotonic convergence can the observed order $p$
+be found and the solution extrapolated; the grid convergence index (GCI) then gives an error band
+on the fine-grid value, and it is reliable only when $p$ is close to the formal order of the
+scheme (about 2 here), i.e.\ when the grids are in the asymptotic range \citep{Roache1994}.
+For oscillatory convergence no order can be defined, and the uncertainty is taken as half the
+range of the three solutions \citep{Celik2008}. Grid convergence of turbulent separated flows
+is often non-asymptotic even on very fine grids \citep{Diskin2015}, so the convergence type is
+reported for each coefficient alongside the uncertainty.
+
+\Cref{tab:grid-study} lists the results.
+
+\begin{table}[htbp]
+  \centering
+  \caption{\SA{} grid study: mean of the last 500 iterations. The grid uncertainty is half the range of
+    the three grids for oscillatory convergence and the fine--medium difference for monotonic
+    convergence outside the asymptotic range; the percentage is relative to the fine-grid value.
+    The \fluent{} \SA{} values are interpolated from Fig.~10 of \citet{Giannelis2023}.
+    \todo{update fine $25\degree$ at 3000 iterations}}
+  \label{tab:grid-study}
+  \begin{tabular}{llccc}
+    \toprule
+    $\AoA$ & Grid & $\CL$ & $\CD$ & $\CM$ \\
+    \midrule
+    \multirow{7}{*}{$5\degree$}
+      & Coarse      & 0.2844 & 0.0487 & 0.0277 \\
+      & Medium      & 0.2801 & 0.0494 & 0.0302 \\
+      & Fine        & 0.2828 & 0.0484 & 0.0287 \\
+      & Grid uncertainty & $\pm0.0022$ (0.8\%) & $\pm0.0005$ (1.0\%) & $\pm0.0013$ (4.4\%) \\
+      & \fluent{} \SA{} & 0.2846 & 0.0464 & 0.0271 \\
+      & Experiment  & 0.3036 & 0.0491 & 0.0424 \\
+      & Exp.\ uncertainty & $\pm0.0064$ & $\pm0.0047$ & $\pm0.0039$ \\
+    \midrule
+    \multirow{7}{*}{$15\degree$}
+      & Coarse      & 0.9092 & 0.2525 & 0.0976 \\
+      & Medium      & 0.9108 & 0.2524 & 0.1027 \\
+      & Fine        & 0.9091 & 0.2508 & 0.1011 \\
+      & Grid uncertainty & $\pm0.0009$ (0.1\%) & $\pm0.0009$ (0.3\%) & $\pm0.0026$ (2.5\%) \\
+      & \fluent{} \SA{} & 0.8910 & 0.2454 & 0.0943 \\
+      & Experiment  & 0.8929 & 0.2254 & 0.0892 \\
+      & Exp.\ uncertainty & $\pm0.0519$ & $\pm0.0309$ & $\pm0.0173$ \\
+    \midrule
+    \multirow{7}{*}{$25\degree$}
+      & Coarse      & 1.3301 & 0.6174 & 0.1308 \\
+      & Medium      & 1.3492 & 0.6231 & 0.1393 \\
+      & Fine        & 1.3637 & 0.6276 & 0.1449 \\
+      & Grid uncertainty & $\pm0.015$ (1.1\%) & $\pm0.0045$ (0.7\%) & $\pm0.0056$ (3.9\%) \\
+      & \fluent{} \SA{} & 1.3367 & 0.6123 & 0.1486 \\
+      & Experiment  & 1.3128 & 0.5562 & 0.1149 \\
+      & Exp.\ uncertainty & $\pm0.0737$ & $\pm0.0866$ & $\pm0.0341$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At $5\degree$ and $15\degree$ the convergence is oscillatory: in every coefficient except $\CD$ at
+$15\degree$ the medium grid lies outside the coarse--fine interval. The differences between the
+grids are of the same size as the limit-cycle amplitude of the coarse and medium grids, so the
+sign pattern itself is not robust. ($\CD$ at $15\degree$ formally diverges, $R \approx 16$, but its
+coarse--medium change of $-0.0001$ is well inside the $\pm0.0008$ cycle.) The half-range
+uncertainty is below 1\% for $\CL$ and $\CD$ and 2.5--4.4\% for $\CM$, whose small magnitude at
+these angles inflates the relative value; in absolute terms the $\CM$ uncertainty is at most
+$\pm0.0026$. At these angles the solution is grid-independent to within the iterative noise
+of the coarser grids.
+
+At $25\degree$ all three coefficients converge monotonically, with every coefficient rising on each
+refinement. The convergence ratios, however, are close to one ($R = 0.82$, 0.88 and 0.69 for $\CL$,
+$\CD$ and $\CM$), and the observed orders are far below the formal order ($p = 0.4$, 0.1 and 0.9).
+The grids are therefore not in the asymptotic range. Richardson extrapolation with these orders
+is unreliable (it would give $\CL \approx 1.51$ and $\CD \approx 0.74$), and so is the GCI
+(13--23\%). Instead, the fine--medium difference is reported as the uncertainty of the fine-grid
+value: 1.1\% in $\CL$, 0.7\% in $\CD$ and 3.9\% in $\CM$. This should be read as an indication of
+the remaining grid sensitivity, not a bound on it, since the change per refinement shrinks only
+slowly. A plausible cause is that the vortex system above the wing and the wake carried to the
+tail are resolved by the off-body refinement regions (levels 5--6), which are much coarser
+than the surface mesh. A wake-refinement test on the medium grid during the study closed most of
+the medium-to-fine gap in $\CL$ and $\CD$ but only about 30\% of it in $\CM$, so part of the remaining
+$\CM$ sensitivity comes from the surface and prism-layer resolution.
+\todo{update $R$, $p$ and the uncertainties with the final fine $25\degree$ values.}
+
+The prism-layer coverage proved to be the largest mesh effect found in the study. With the
+first layer settings (\cref{sec:mesh}), the unlayered wall area grew with refinement (2.5, 5.1 and
+11.7\%), and at $25\degree$ the grids gave $\CM = 0.116$, 0.122 and 0.128. On the medium grid,
+removing most of the layer holes alone raised $\CM$ from 0.122 to 0.139 and $\CL$ by 2\%, three
+times the medium-to-fine difference of the original family. A grid study run on a family whose
+layer coverage changes with refinement measures the layer holes as much as the resolution, so all
+three grids were rebuilt with the revised settings before the results in \cref{tab:grid-study}
+were computed. The change moved all three coefficients towards the wall-resolved \fluent{}
+solution.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{grid_convergence_spalartAllmaras.png}
   \caption{Grid convergence of the force coefficients at $\AoA = 5\degree$, $15\degree$ and
-    $25\degree$, normalised by the fine-grid value. \todo{update after the rebuilt grid study}}
+    $25\degree$, normalised by the fine-grid value. \todo{regenerate after the fine $25\degree$ run}}
   \label{fig:grid-convergence}
 \end{figure}
 
 % Grid family against the reference CFD (fig:grids-vs-paper; postprocessing/compare_grids_paper.py).
-% Talking points:
-%  - 5 deg: the three grids agree to within ~2% in CL/CD and +-0.0013 in CM, but converge
-%    oscillatorily (medium is the outlier), with differences of the order of the coarse/medium
-%    limit-cycle amplitude: report half the range as the uncertainty instead of a GCI.
-%  - 25 deg: CM converges monotonically towards Fluent SA (0.131, 0.139, 0.145 vs 0.149); CL and
-%    CD move slightly above Fluent with refinement.
-%  - The bottom row shows the grid trend is small relative to the experiment's offset from both
-%    CFD codes at high AoA: the remaining CM gap to experiment is a modelling, not grid, error.
 \Cref{fig:grids-vs-paper} compares the three grids with the reference \fluent{} \SA{} solution
-on the authors' fine grid and with the experiment. \todo{Discuss the grid trend relative to the
-reference CFD.}
+on the authors' fine grid and with the experiment. At $5\degree$ the \openfoam{} grids lie within
+1.6\% of the \fluent{} lift and 0.003 of its pitching moment, and 4--7\% above its drag. Both codes
+under-predict $\CL$ and, more clearly, $\CM$ relative to the experiment ($\CM = 0.029$ and 0.027
+against 0.042). At $15\degree$ \openfoam{} predicts 2\% more lift and 2--3\% more drag than
+\fluent{} on all three grids. At $25\degree$ the coarse grid is close to \fluent{} in $\CL$ and
+$\CD$, and refinement raises them to 2.0\% and 2.5\% above it, while $\CM$ approaches the
+\fluent{} value (0.131, 0.139, 0.145 against 0.149).
+
+The bottom row of \cref{fig:grids-vs-paper} shows the offsets from the experiment, with the
+experimental uncertainty of \citet{Giannelis2023} as a band around zero. That uncertainty grows
+strongly with angle of attack, from about $\pm0.006$ in $\CL$ and $\pm0.004$ in $\CM$ at
+$5\degree$ to $\pm0.074$ and $\pm0.034$ at $25\degree$, so the comparison has very different
+resolving power at the two ends of the range. At $15\degree$ and $25\degree$ every grid lies inside
+the experimental uncertainty in all three coefficients, as does the \fluent{} \SA{} curve over
+most of that range. The fine-grid offsets at $25\degree$ ($+0.051$ in $\CL$, $+0.071$ in $\CD$,
+$+0.030$ in $\CM$) are large in absolute terms but within the band, and the spread across the
+three grids (0.034, 0.010 and 0.014) is smaller still. At high angles the experiment therefore
+cannot distinguish between the grids, or between \openfoam{} and \fluent{}. At $5\degree$, where
+the uncertainty is small, both codes under-predict $\CL$ (by 0.021) and $\CM$ (by 0.014), well
+outside the band, while $\CD$ agrees. This low-angle offset is the same on all three grids and
+in \fluent{}, so it is not a resolution error; \citet{Giannelis2023} attribute it to the fully
+turbulent assumption at this Reynolds number, and it is discussed in \cref{sec:results}.
+\todo{check final $25\degree$ numbers in this paragraph.}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{grids_vs_paper_spalartAllmaras.png}
   \caption{\openfoam{} \SA{} on the coarse, medium and fine grids against the experiment and the
     \fluent{} \SA{} results of \citet{Giannelis2023}. Top: force coefficients against angle of
-    attack. Bottom: difference from the \fluent{} \SA{} curve, interpolated to the same angle.
-    Grid points are offset slightly in $\AoA$ for legibility; coefficients are the mean of the
-    last 500 iterations. \todo{add fine $15\degree$ when complete}}
+    attack. Bottom: difference from the experiment, interpolated to the same angle, for the three
+    grids and the \fluent{} curve; the grey band is the experimental uncertainty. Grid points are
+    offset slightly in $\AoA$ for legibility; coefficients are the mean of the last 500
+    iterations.}
   \label{fig:grids-vs-paper}
 \end{figure}
 

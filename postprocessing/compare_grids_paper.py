@@ -10,9 +10,14 @@ snappyHexMesh grids (one blue ramp, light = coarse to dark = fine, each with its
 The grid points are drawn without connecting lines: there are only a few AoAs per grid and a
 line would suggest a curve between them.
 
-Bottom row: each grid minus the Fluent curve (linearly interpolated to the same AoA), plus the
-experiment minus Fluent, so the grid trend is readable at a scale where the top row cannot show it.
-All three are absolute differences.
+Bottom row: offsets from a baseline (--baseline, absolute differences), at a scale where the
+top row cannot show the grid trend:
+  exp     (default) each grid minus the experiment (linearly interpolated to the grid AoA), the
+          Fluent curve minus the experiment, and the experimental uncertainty as a grey band
+          around zero, so the grid spread reads against both the reference CFD and the
+          measurement uncertainty;
+  fluent  each grid minus the Fluent curve, plus the experiment minus Fluent (verification view:
+          same turbulence model, so the offset isolates numerics and mesh).
 
 Coefficients are the mean of the last --avg iterations (default 500, the grid-study window), read
 with compare_exp_cfd.py's loaders, so continuations (forceCoeffs1/<restart>/) are joined.
@@ -53,6 +58,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", default="spalartAllmaras", help="folder under simulations/cases (default spalartAllmaras)")
     ap.add_argument("--paper", default="SA", help="Fluent model from paperCFD_fig10.csv to compare against (default SA)")
+    ap.add_argument("--baseline", choices=["exp", "fluent"], default="exp",
+                    help="bottom-row reference: experiment (default) or the Fluent curve")
     ap.add_argument("--avg", type=int, default=500, help="average over the last N iterations (default 500)")
     ap.add_argument("--min-iters", type=int, default=1000,
                     help="skip cases with fewer iterations, e.g. ones still running (default 1000)")
@@ -65,6 +72,8 @@ def main():
         raise SystemExit(f"Fluent model {args.paper!r} not in paperCFD_fig10.csv (run extract_paper_cfd.py?)")
     flu = paper[args.paper]
     f_at = lambda k, a: np.interp(a, flu["aoa"], flu[k])
+    o = np.argsort(exp["aoa"])
+    exp = {k: v[o] for k, v in exp.items()}
     e_at = lambda k, a: np.interp(a, exp["aoa"], exp[k])
 
     base = os.path.join(ROOT, "simulations", "cases", args.model)
@@ -77,7 +86,8 @@ def main():
         raise SystemExit(f"no OpenFOAM grid cases found under {base}")
 
     # ---- table -------------------------------------------------------------------------------
-    print(f"mean of last {args.avg} iterations; Fluent {args.paper} and experiment interpolated to the AoA")
+    print(f"mean of last {args.avg} iterations; Fluent {args.paper} and experiment interpolated to the AoA; "
+          f"bottom-row baseline: {args.baseline}")
     print(f"{'grid':>7} {'AoA':>5} {'iters':>6} | {'CL':>7} {'Fluent':>7} {'exp':>7} | "
           f"{'CD':>7} {'Fluent':>7} {'exp':>7} | {'CM':>7} {'Fluent':>7} {'exp':>7}")
     for g, rows in results.items():
@@ -98,9 +108,15 @@ def main():
     keys = ["CL", "CD", "CM"]
     titles = {"CL": "Lift Coefficient", "CD": "Drag Coefficient", "CM": "Pitching Moment (about CoG)"}
     ylab = {"CL": "$C_L$", "CD": "$C_D$", "CM": "$C_M$"}
-    dlab = {"CL": r"$C_L - C_{L,\mathrm{Fluent}}$", "CD": r"$C_D - C_{D,\mathrm{Fluent}}$",
-            "CM": r"$C_M - C_{M,\mathrm{Fluent}}$"}
-    diff = lambda k, v, a: v - f_at(k, a)
+    sym = {"CL": "L", "CD": "D", "CM": "M"}
+    if args.baseline == "exp":
+        dlab = {k: rf"$C_{sym[k]} - C_{{{sym[k]},\mathrm{{exp}}}}$" for k in sym}
+        diff = lambda k, v, a: v - e_at(k, a)
+        btitle = "Offset from Experiment"
+    else:
+        dlab = {k: rf"$C_{sym[k]} - C_{{{sym[k]},\mathrm{{Fluent}}}}$" for k in sym}
+        diff = lambda k, v, a: v - f_at(k, a)
+        btitle = f"Offset from Fluent {args.paper}"
 
     aoas = sorted({a for rows in results.values() for a, _ in rows})
     xlo, xhi = min(-5, aoas[0] - 2), max(30, aoas[-1] + 2)
@@ -113,11 +129,20 @@ def main():
         top.axhline(0, color=INK2, lw=0.8, zorder=1)
         top.plot(flu["aoa"], flu[k], color=INK2, lw=1.5, zorder=2, label=f"Fluent {args.paper} (Giannelis et al.)")
         top.errorbar(exp["aoa"], exp[k], yerr=exp[k + "_err"], zorder=3, label="Experiment", **exp_kw)
-        # bottom: offsets from Fluent at the experiment's AoAs and at the grid AoAs
-        bot.axhline(0, color=INK2, lw=1.5, zorder=2)
+        # bottom: offsets from the baseline
         m = (exp["aoa"] >= xlo) & (exp["aoa"] <= xhi)
         ea = exp["aoa"][m]
-        bot.errorbar(ea, diff(k, exp[k][m], ea), yerr=exp[k + "_err"][m], zorder=3, **exp_kw)
+        if args.baseline == "exp":
+            # experiment = zero line with its uncertainty band; Fluent minus experiment at the
+            # experiment's AoAs (inside the Fluent range, no extrapolation)
+            bot.fill_between(ea, -exp[k + "_err"][m], exp[k + "_err"][m], color="#e3e3e3", lw=0, zorder=1,
+                             )
+            bot.axhline(0, color=INK, lw=1.0, zorder=2)
+            mf = (ea >= flu["aoa"].min()) & (ea <= flu["aoa"].max())
+            bot.plot(ea[mf], f_at(k, ea[mf]) - exp[k][m][mf], color=INK2, lw=1.5, zorder=3)
+        else:
+            bot.axhline(0, color=INK2, lw=1.5, zorder=2)
+            bot.errorbar(ea, diff(k, exp[k][m], ea), yerr=exp[k + "_err"][m], zorder=3, **exp_kw)
 
         for j, g in enumerate(GRIDS):
             if g not in results:
@@ -136,12 +161,17 @@ def main():
         top.set_title(titles[k], loc="left", fontsize=10.5, color=INK)
         bot.set_ylabel(dlab[k], color=INK, fontsize=9.5)
         bot.set_xlabel(r"Angle of Attack, $\alpha$ [deg]", color=INK)
-        bot.set_title(f"Offset from Fluent {args.paper}", loc="left", fontsize=9.5, color=INK2, fontweight="normal")
+        bot.set_title(btitle, loc="left", fontsize=9.5, color=INK2, fontweight="normal")
 
     h, l = ax[0, -1].get_legend_handles_labels()
     order = [l.index("Experiment")] + [i for i, x in enumerate(l) if x.startswith("OpenFOAM")] + \
             [i for i, x in enumerate(l) if x.startswith("Fluent")]
-    legend(ax[0, -1], "Data", handles=[h[i] for i in order], labels=[l[i] for i in order], labelspacing=0.7)
+    handles, labels = [h[i] for i in order], [l[i] for i in order]
+    if args.baseline == "exp":
+        from matplotlib.patches import Patch
+        handles.insert(1, Patch(color="#e3e3e3", lw=0))
+        labels.insert(1, "Experimental Uncertainty (bottom row)")
+    legend(ax[0, -1], "Data", handles=handles, labels=labels, labelspacing=0.7)
     sub = SEP.join(["SSAM-Gen5", MODEL_NAMES.get(args.model, args.model), r"Re $\approx$ 3$\times$10$^5$",
                     f"Mean of last {args.avg} iterations", "Experiment and Fluent: Giannelis et al. (2023)"])
     fig.tight_layout(rect=(0, 0, 1, header(fig, "Grid Family Against Reference CFD and Experiment", sub)))

@@ -80,7 +80,7 @@ scflow/
   scflowTemplatesSA/    scFLOW settings (.sph); the .pph/.gph projects stay local (gitignored, >100 MB)
 postprocessing/       compare_exp_cfd.py: OpenFOAM/scFLOW coefficients vs experiment and the paper's CFD (table, plot, CSV);
                       grid_convergence.py: grid convergence index (Celik et al. 2008);
-                      compare_grids_paper.py: SA coarse/medium/fine vs the paper's Fluent SA and experiment, with offsets;
+                      compare_grids_paper.py: SA coarse/medium/fine vs the paper's Fluent SA and experiment, with offsets from the experiment;
                       plot_openfoam_convergence.py: residual / force histories of one case;
                       surface_breakdown.py: CM, y+ and layer coverage per surface region;
                       layer_coverage.py: prism-layer holes of a grid from the mesh alone (edges vs elsewhere);
@@ -215,7 +215,7 @@ python3 postprocessing/compare_grids_paper.py
 python3 postprocessing/surface_breakdown.py simulations/cases/spalartAllmaras/openfoam{Medium,Fine}/a25
 ```
 
-`compare_grids_paper.py` skips cases with fewer than 1000 iterations (still running).
+`compare_grids_paper.py` skips cases with fewer than 1000 iterations (still running). Its bottom row shows offsets from the experiment, with the experimental uncertainty as a band; `--baseline fluent` shows offsets from the Fluent SA curve instead.
 
 ### 6. Validation against the experiment
 
