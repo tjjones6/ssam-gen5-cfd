@@ -44,7 +44,7 @@ See [`docs/decisions.md`](docs/decisions.md) for the dated log of choices and th
 | Phase | What | Status |
 |---|---|---|
 | A | OpenFOAM on the paper's Pointwise grid | ✗ grid converts, but `simpleFoam` diverges ([decisions](docs/decisions.md)) |
-| B | snappyHexMesh grid family + GCI | ◐ grids rebuilt after the prism-layer fix (0.95M / 2.48M / 5.99M cells, r_eff 1.38, 1.34; [decisions](docs/decisions.md), 2026-12-06). SA at 5/15/25°, 2000 iterations: 5° and 15° converge oscillatorily (spread ≤ 2% in CL, CD); 25° converges monotonically in CM (0.131 / 0.139 / 0.145, Fluent SA 0.149) and is being continued to 3000 iterations |
+| B | snappyHexMesh grid family + GCI | ◐ grids rebuilt after the prism-layer fix (0.95M / 2.48M / 5.99M cells, r_eff 1.38, 1.34; [decisions](docs/decisions.md), 2026-12-06). SA at 5/15/25°, 2000 iterations: 5° and 15° converge oscillatorily (spread ≤ 2% in CL, CD); 25° (3000 iterations) converges monotonically but outside the asymptotic range (p 0.2–1.0; CM 0.131 / 0.139 / 0.145, Fluent SA 0.149), so the uncertainty is the fine − medium difference (1.1% CL, 0.8% CD, 4.0% CM). Medium chosen for the sweeps: it differs from fine by at most 0.42 × the experimental uncertainty, at 40% of the cost |
 | C | OpenFOAM own-mesh polar (SA, SST) | ◐ SA −5° to 30° on the first coarse grid (`openfoamCoarseV1`, before the layer fix); SA at 5/15/25° on the rebuilt family; SST next, on medium |
 | D | scFLOW GCI + polar (SA, SST) | ◐ SA on snappyCoarse (CGNS), −5° to 30° in 5° steps |
 | E | Turbulence-model sensitivity (+ RKE) | ☐ |
@@ -81,7 +81,7 @@ scflow/
 postprocessing/       compare_exp_cfd.py: OpenFOAM/scFLOW coefficients vs experiment and the paper's CFD (table, plot, CSV);
                       grid_convergence.py: grid convergence index (Celik et al. 2008);
                       compare_grids_paper.py: SA coarse/medium/fine vs the paper's Fluent SA and experiment, with offsets from the experiment;
-                      plot_openfoam_convergence.py: residual / force histories of one case;
+                      plot_openfoam_convergence.py: residual / force histories of one case, or --grids <AoA> for the 3-grid comparison (Appendix A);
                       surface_breakdown.py: CM, y+ and layer coverage per surface region;
                       layer_coverage.py: prism-layer holes of a grid from the mesh alone (edges vs elsewhere);
                       make_geometry_figure.py: geometry renders -> same-scale panels for the report's 2x2 geometry figure;
@@ -128,7 +128,7 @@ full options. Names used below:
 | | `openfoam/scripts/continue_cases.sh` | continue finished cases to more iterations, then reconstruct | per case |
 | | `openfoam/scripts/benchmark_np.sh` | seconds per iteration vs process count | terminal |
 | 4 Monitor | `openfoam/scripts/coeffs.sh` | CL, CD, CM per iteration (`-f` to follow) | terminal |
-| | `postprocessing/plot_openfoam_convergence.py` | residual and force histories of one case | `figures/residualConvergence/`, `figures/aeroCoeffConvergence/` |
+| | `postprocessing/plot_openfoam_convergence.py` | residual and force histories of one case; `--grids <AoA>`: coarse/medium/fine side by side (Appendix A) | `figures/residualConvergence/`, `figures/aeroCoeffConvergence/` |
 | 5 Grid study | `postprocessing/grid_convergence.py` | GCI (Celik et al. 2008) for CL, CD, CM | `figures/gridConvergence/`, CSV |
 | | `postprocessing/compare_grids_paper.py` | coarse/medium/fine vs Fluent SA and experiment | `figures/aoaSweep/grids_vs_paper_*.png` |
 | | `postprocessing/surface_breakdown.py` | CM, y+ and layer coverage per surface region | terminal |
@@ -203,6 +203,7 @@ value is used by new cases); `openfoam/scripts/benchmark_np.sh medium 4 6 8` mea
 openfoam/scripts/coeffs.sh simulations/cases/spalartAllmaras/openfoamFine/a25 -f
 python3 postprocessing/plot_openfoam_convergence.py fine 25
 python3 postprocessing/plot_openfoam_convergence.py fine 25 --forces
+python3 postprocessing/plot_openfoam_convergence.py --grids 25        # Appendix A: coarse / medium / fine at one AoA
 ```
 
 ### 5. Grid study

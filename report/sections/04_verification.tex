@@ -18,10 +18,10 @@ the differences between grids.
 
 The one exception is the fine grid at $25\degree$, where $\CL$, $\CD$ and $\CM$ were still rising
 slowly at 2000 iterations (by about $+0.005$, $+0.002$ and $+0.001$ per 1000 iterations) and the
-run was extended to 3000. An exponential fit to the history from iteration 1400 gives a
-time constant of about 450 iterations and a remaining drift of $+0.0008$, $+0.0003$ and
-$+0.0002$, small compared with the grid effect.
-\todo{replace with the final 3000-iteration drift.}
+run was extended to 3000. Between the 2000--2500 and 2500--3000 iteration windows the means
+still rose by $+0.0005$, $+0.0002$ and $+0.0001$, and an exponential fit to the history gives a
+time constant of about 450 iterations with a further $+0.0002$ in $\CL$ still to come. This
+residual drift is below 4\% of the medium-to-fine differences, so it does not affect the grid study.
 
 \subsection{Grid Convergence}
 \label{sec:grid-convergence}
@@ -48,7 +48,7 @@ reported for each coefficient alongside the uncertainty.
     the three grids for oscillatory convergence and the fine--medium difference for monotonic
     convergence outside the asymptotic range; the percentage is relative to the fine-grid value.
     The \fluent{} \SA{} values are interpolated from Fig.~10 of \citet{Giannelis2023}.
-    \todo{update fine $25\degree$ at 3000 iterations}}
+}
   \label{tab:grid-study}
   \begin{tabular}{llccc}
     \toprule
@@ -75,8 +75,8 @@ reported for each coefficient alongside the uncertainty.
     \multirow{7}{*}{$25\degree$}
       & Coarse      & 1.3301 & 0.6174 & 0.1308 \\
       & Medium      & 1.3492 & 0.6231 & 0.1393 \\
-      & Fine        & 1.3637 & 0.6276 & 0.1449 \\
-      & Grid uncertainty & $\pm0.015$ (1.1\%) & $\pm0.0045$ (0.7\%) & $\pm0.0056$ (3.9\%) \\
+      & Fine        & 1.3646 & 0.6279 & 0.1451 \\
+      & Grid uncertainty & $\pm0.015$ (1.1\%) & $\pm0.0048$ (0.8\%) & $\pm0.0058$ (4.0\%) \\
       & \fluent{} \SA{} & 1.3367 & 0.6123 & 0.1486 \\
       & Experiment  & 1.3128 & 0.5562 & 0.1149 \\
       & Exp.\ uncertainty & $\pm0.0737$ & $\pm0.0866$ & $\pm0.0341$ \\
@@ -95,19 +95,18 @@ $\pm0.0026$. At these angles the solution is grid-independent to within the iter
 of the coarser grids.
 
 At $25\degree$ all three coefficients converge monotonically, with every coefficient rising on each
-refinement. The convergence ratios, however, are close to one ($R = 0.82$, 0.88 and 0.69 for $\CL$,
-$\CD$ and $\CM$), and the observed orders are far below the formal order ($p = 0.4$, 0.1 and 0.9).
+refinement. The convergence ratios, however, are close to one ($R = 0.81$, 0.86 and 0.68 for $\CL$,
+$\CD$ and $\CM$), and the observed orders are far below the formal order ($p = 0.4$, 0.2 and 1.0).
 The grids are therefore not in the asymptotic range. Richardson extrapolation with these orders
-is unreliable (it would give $\CL \approx 1.51$ and $\CD \approx 0.74$), and so is the GCI
-(13--23\%). Instead, the fine--medium difference is reported as the uncertainty of the fine-grid
-value: 1.1\% in $\CL$, 0.7\% in $\CD$ and 3.9\% in $\CM$. This should be read as an indication of
+is unreliable (it would give $\CL \approx 1.48$ and $\CD \approx 0.70$), and so is the GCI
+(11--15\%). Instead, the fine--medium difference is reported as the uncertainty of the fine-grid
+value: 1.1\% in $\CL$, 0.8\% in $\CD$ and 4.0\% in $\CM$. This should be read as an indication of
 the remaining grid sensitivity, not a bound on it, since the change per refinement shrinks only
 slowly. A plausible cause is that the vortex system above the wing and the wake carried to the
 tail are resolved by the off-body refinement regions (levels 5--6), which are much coarser
 than the surface mesh. A wake-refinement test on the medium grid during the study closed most of
 the medium-to-fine gap in $\CL$ and $\CD$ but only about 30\% of it in $\CM$, so part of the remaining
 $\CM$ sensitivity comes from the surface and prism-layer resolution.
-\todo{update $R$, $p$ and the uncertainties with the final fine $25\degree$ values.}
 
 The prism-layer coverage proved to be the largest mesh effect found in the study. With the
 first layer settings (\cref{sec:mesh}), the unlayered wall area grew with refinement (2.5, 5.1 and
@@ -123,7 +122,7 @@ solution.
   \centering
   \includegraphics[width=\textwidth]{grid_convergence_spalartAllmaras.png}
   \caption{Grid convergence of the force coefficients at $\AoA = 5\degree$, $15\degree$ and
-    $25\degree$, normalised by the fine-grid value. \todo{regenerate after the fine $25\degree$ run}}
+    $25\degree$, normalised by the fine-grid value.}
   \label{fig:grid-convergence}
 \end{figure}
 
@@ -134,7 +133,7 @@ on the authors' fine grid and with the experiment. At $5\degree$ the \openfoam{}
 under-predict $\CL$ and, more clearly, $\CM$ relative to the experiment ($\CM = 0.029$ and 0.027
 against 0.042). At $15\degree$ \openfoam{} predicts 2\% more lift and 2--3\% more drag than
 \fluent{} on all three grids. At $25\degree$ the coarse grid is close to \fluent{} in $\CL$ and
-$\CD$, and refinement raises them to 2.0\% and 2.5\% above it, while $\CM$ approaches the
+$\CD$, and refinement raises them to 2.1\% and 2.5\% above it, while $\CM$ approaches the
 \fluent{} value (0.131, 0.139, 0.145 against 0.149).
 
 The bottom row of \cref{fig:grids-vs-paper} shows the offsets from the experiment, with the
@@ -143,15 +142,14 @@ strongly with angle of attack, from about $\pm0.006$ in $\CL$ and $\pm0.004$ in 
 $5\degree$ to $\pm0.074$ and $\pm0.034$ at $25\degree$, so the comparison has very different
 resolving power at the two ends of the range. At $15\degree$ and $25\degree$ every grid lies inside
 the experimental uncertainty in all three coefficients, as does the \fluent{} \SA{} curve over
-most of that range. The fine-grid offsets at $25\degree$ ($+0.051$ in $\CL$, $+0.071$ in $\CD$,
+most of that range. The fine-grid offsets at $25\degree$ ($+0.052$ in $\CL$, $+0.072$ in $\CD$,
 $+0.030$ in $\CM$) are large in absolute terms but within the band, and the spread across the
-three grids (0.034, 0.010 and 0.014) is smaller still. At high angles the experiment therefore
+three grids (0.035, 0.011 and 0.014) is smaller still. At high angles the experiment therefore
 cannot distinguish between the grids, or between \openfoam{} and \fluent{}. At $5\degree$, where
 the uncertainty is small, both codes under-predict $\CL$ (by 0.021) and $\CM$ (by 0.014), well
 outside the band, while $\CD$ agrees. This low-angle offset is the same on all three grids and
 in \fluent{}, so it is not a resolution error; \citet{Giannelis2023} attribute it to the fully
 turbulent assumption at this Reynolds number, and it is discussed in \cref{sec:results}.
-\todo{check final $25\degree$ numbers in this paragraph.}
 
 \begin{figure}[htbp]
   \centering
@@ -164,6 +162,69 @@ turbulent assumption at this Reynolds number, and it is discussed in \cref{sec:r
     iterations.}
   \label{fig:grids-vs-paper}
 \end{figure}
+
+\subsection{Choice of Production Grid}
+\label{sec:production-grid}
+The angle-of-attack sweeps (\cref{sec:results}) are run on the medium grid. The choice weighs the
+cost of each grid (\cref{tab:grid-cost}) against its difference from the fine grid, measured
+against the experimental uncertainty, which sets how small a grid error needs to be to matter in
+the comparison with the experiment (\cref{tab:grid-error}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Solver cost per grid (\code{simpleFoam}, four processes, wall-clock time). The sweep
+    column is for eight angles at 3000 iterations each.}
+  \label{tab:grid-cost}
+  \begin{tabular}{lcccc}
+    \toprule
+    Grid & Cells [M] & Time per iteration [s] & 2000 iterations [h] & Sweep [h] \\
+    \midrule
+    Coarse & 0.95 & 1.7  & 0.9 & 11 \\
+    Medium & 2.48 & 5.0  & 2.8 & 33 \\
+    Fine   & 5.99 & 12.3 & 6.8 & 82 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Difference from the fine grid as a fraction of the experimental uncertainty,
+    $|\phi - \phi_\mathrm{fine}| / u_\mathrm{exp}$, from \cref{tab:grid-study}.}
+  \label{tab:grid-error}
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \multicolumn{3}{c}{Medium} & \multicolumn{3}{c}{Coarse} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    $\AoA$ & $\CL$ & $\CD$ & $\CM$ & $\CL$ & $\CD$ & $\CM$ \\
+    \midrule
+    $5\degree$  & 0.42 & 0.21 & 0.38 & 0.25 & 0.06 & 0.26 \\
+    $15\degree$ & 0.03 & 0.05 & 0.09 & 0.00 & 0.05 & 0.20 \\
+    $25\degree$ & 0.21 & 0.06 & 0.17 & 0.47 & 0.12 & 0.42 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The fine grid costs 2.5 times as much as the medium grid per iteration. Running the fine-grid cases
+on eight processes instead of four did not reduce the time per iteration (11.8--13.1\unit{s}), so
+on this workstation the solver is limited by memory bandwidth and the cost cannot be reduced by
+adding cores. Against that cost, the medium grid's difference from the fine grid stays below half
+the experimental uncertainty in every coefficient and at every angle; the largest values, at
+$5\degree$, are differences of the same size as the iterative limit cycles on the medium grid
+(\cref{sec:iterative-convergence}) rather than a systematic grid trend. A fine-grid sweep would
+change the results by less than the experiment can resolve.
+
+At $5\degree$ and $15\degree$ the coarse grid would serve equally well. At $25\degree$, however,
+where the convergence is monotonic and the grid error systematic, its difference from the fine grid
+is more than twice that of the medium grid: $0.014$ in $\CM$, 10\% of the value and about 40\% of
+the experimental uncertainty. Since the vortex-dominated flow beyond the pitch break is the main
+interest of the study, the medium grid is the coarsest grid whose error stays small there. The
+\SST{} sweep uses the same grid, so the model comparison is free of grid differences.
+
+Two limits of this argument should be kept in mind. First, the difference from the fine grid is
+not the discretisation error: at $25\degree$ the change per refinement shrinks slowly, so the
+medium grid's error relative to a grid-converged solution is likely larger than its difference
+from the fine grid. Second, the experimental uncertainty is a demanding reference only at low
+angles; at high angles the band is wide enough that even the coarse grid lies inside it.
 
 % Optional side-by-side panels, e.g. layer coverage before and after:
 % \begin{figure}[htbp]

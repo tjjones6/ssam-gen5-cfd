@@ -5,6 +5,7 @@
     python3 postprocessing/plot_openfoam_convergence.py fine 15 --forces
     python3 postprocessing/plot_openfoam_convergence.py coarse -5 --plot results/res_coarse_am05.png
     python3 postprocessing/plot_openfoam_convergence.py --case path/to/case
+    python3 postprocessing/plot_openfoam_convergence.py --grids 25
 
 The case is simulations/cases/<model>/openfoam<Level>/<aoa folder>: the AoA is given in
 degrees (5 -> a05, -5 -> am05, 12.5 -> a12.5) or as the folder name itself.
@@ -17,6 +18,12 @@ overriding any overlap, and each restart is marked with a dashed vertical line.
 
 --forces adds CL, CD and CM histories (postProcessing/forceCoeffs1) below the residuals,
 with the mean and range over the averaging window.
+
+--grids AOA compares the grid levels (--levels, default coarse medium fine) at one AoA in a 4 x 3
+grid: residuals, CL, CD and CM in the rows, one grid per column, each row on a shared y-axis so
+the limit-cycle amplitude and the grid offset read directly across. Each coefficient panel shows
+the window mean (dashed) and the mean +- half-range over the window. Written to
+postprocessing/figures/aeroCoeffConvergence/convergence_grids_<model>_<aoa>.png (report Appendix A).
 
 The figure goes to postprocessing/figures/residualConvergence/residuals_<model>_<grid>_<aoa>.png,
 or with --forces to postprocessing/figures/aeroCoeffConvergence/convergence_<model>_<grid>_<aoa>.png
@@ -104,6 +111,90 @@ def read_solver_info(case):
     return t, res, restarts
 
 
+def plot_grids(a, plt):
+    """--grids: residuals + CL, CD, CM (rows) for each grid level (columns) at one AoA."""
+    folder = aoa_folder(a.grids)
+    levels = [lv[0].upper() + lv[1:] for lv in a.levels]
+    cases = [os.path.join(ROOT, "simulations", "cases", a.model, f"openfoam{lv}", folder) for lv in levels]
+    for c in cases:
+        if not os.path.isdir(c):
+            sys.exit(f"no case folder {c}")
+    data = []
+    for c in cases:
+        t, res, restarts = read_solver_info(c)
+        hist = history_openfoam(c)
+        if hist is None:
+            sys.exit(f"no forceCoeffs1 history in {c}")
+        data.append((t, res, restarts, hist))
+
+    ncol = len(cases)
+    fig, axes = plt.subplots(4, ncol, figsize=(3.4 * ncol + 0.4, 10.5), sharex="col", sharey="row",
+                             gridspec_kw=dict(height_ratios=[1.6, 1, 1, 1]), squeeze=False)
+    names = ("CL", "CD", "CM")
+    # shared coefficient limits per row: the settled part (last 3/4) of every grid
+    lims = []
+    for j in range(3):
+        tails = np.concatenate([h[len(h) // 4:, j] for *_, h in data])
+        pad = 0.12 * max(np.ptp(tails), 1e-6)
+        lims.append((tails.min() - pad, tails.max() + pad))
+
+    for i, (case, lv, (t, res, restarts, hist)) in enumerate(zip(cases, levels, data)):
+        n_iter = len(hist)
+        m = min(a.avg, n_iter)
+        col = axes[:, i]
+        for axx in col:
+            axx.axvspan(n_iter - m, n_iter, color=WINDOW, lw=0, zorder=0)
+        for k, v in res.items():
+            col[0].semilogy(t, v, lw=1.1, color=FIELD_COLOURS.get(k), label=field_label(k))
+        it = np.arange(1, n_iter + 1)
+        for axc, j, name in zip(col[1:], range(3), names):
+            y = hist[:, j]
+            mean, half = y[-m:].mean(), np.ptp(y[-m:]) / 2
+            axc.plot(it, y, lw=1.0, color=COEF_COLOURS[name])
+            axc.plot([it[-m], it[-1]], [mean, mean], color=INK, lw=1.0, ls=(0, (4, 2)))
+            axc.set_ylim(*lims[j])
+            # label on the side of the panel away from the settled curve (rows share y-limits,
+            # so the curve sits low on one grid and high on another); x past the start-up transient
+            lo, hi = lims[j]
+            upper = (mean - lo) / (hi - lo) < 0.5
+            axc.text(0.40, 0.92 if upper else 0.08, f"{mean:.4f} $\\pm$ {sci(half)}", transform=axc.transAxes,
+                     ha="left", va="top" if upper else "bottom", fontsize=9, color=INK,
+                     bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="none", alpha=0.85))
+        try:
+            cells = f"{n_cells(case) / 1e6:.2f}M cells"
+        except (OSError, AttributeError):
+            cells = ""
+        col[0].set_title(f"{lv} Grid", loc="left", fontsize=11, color=INK, pad=16)
+        col[0].text(0, 1.02, f"{cells}   |   {n_iter} iterations", transform=col[0].transAxes,
+                    ha="left", va="bottom", fontsize=9, color=INK2)
+        col[-1].set_xlabel("Iteration", color=INK)
+        col[-1].set_xlim(0, n_iter)
+        col[-1].set_xticks(np.arange(0, n_iter + 1, 1000))
+        for axx in col:
+            style(axx)
+
+    axes[0, 0].set_ylabel("Initial Residual", color=INK)
+    for axc, name in zip(axes[1:, 0], names):
+        axc.set_ylabel(COEF_LABELS[name], color=INK, fontsize=12)
+    h, l = axes[0, 0].get_legend_handles_labels()
+    leg = axes[0, -1].legend(h, l, loc="upper right", ncol=3, frameon=True, framealpha=0.9, edgecolor="none",
+                             fontsize=9, handlelength=1.4, columnspacing=1.0, title="Initial residual",
+                             title_fontsize=9)
+    leg.get_title().set_fontweight("bold")
+
+    aoa = aoa_from_name(folder)
+    sub = SEP.join(["SSAM-Gen5", MODEL_NAMES.get(a.model, a.model), "OpenFOAM simpleFoam",
+                    f"Shaded: last {a.avg} iterations   Dashed: window mean   Label: mean \u00b1 half-range"])
+    fig.tight_layout(rect=(0, 0, 1, header(fig, f"Convergence on the Three Grids, \u03b1 = {aoa:g}\u00b0", sub)))
+    out = a.plot or os.path.join(ROOT, "postprocessing", "figures", "aeroCoeffConvergence",
+                                 f"convergence_grids_{a.model}_{folder}.png")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    fig.savefig(out, dpi=200)
+    print(f"wrote {out}")
+    if a.show:
+        plt.show()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("level", nargs="?", help="grid level: coarse, medium, fine, or a variant such as mediumWake")
@@ -114,7 +205,18 @@ def main():
     ap.add_argument("--avg", type=int, default=500, help="averaging window, shaded (default %(default)s)")
     ap.add_argument("--plot", help="output image (default postprocessing/figures/residualConvergence/ or aeroCoeffConvergence/)")
     ap.add_argument("--show", action="store_true", help="open an interactive window as well")
+    ap.add_argument("--grids", metavar="AOA", help="compare grid levels at this AoA (4 x 3 figure, Appendix A)")
+    ap.add_argument("--levels", nargs="+", default=["coarse", "medium", "fine"],
+                    help="grid levels for --grids (default coarse medium fine)")
     a = ap.parse_args()
+
+    if a.grids:
+        if not a.show:
+            matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        setup()
+        plot_grids(a, plt)
+        return
 
     if a.case:
         case = os.path.abspath(a.case)

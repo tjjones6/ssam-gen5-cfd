@@ -1,0 +1,36 @@
+\section{Convergence Series}
+\label{app:convergence}
+
+% Figures from postprocessing/plot_openfoam_convergence.py --grids <AoA> (one per grid-study angle).
+\Cref{fig:conv-a05,fig:conv-a15,fig:conv-a25} show the residual and force-coefficient histories of
+the \SA{} grid study at $\AoA = 5\degree$, $15\degree$ and $25\degree$, with one column per grid.
+Each row shares its vertical axis, so the size of the iterative oscillations and the offset between
+grids can be compared directly across a row. The shaded band is the averaging window (the last 500
+iterations), the dashed line its mean, and the label in each panel gives the mean $\pm$ half the
+range over the window, the values used in \cref{tab:grid-study}. The coarse and medium grids settle
+into limit cycles of nearly constant amplitude, while the fine grid converges to a nearly steady
+value; at $25\degree$ the runs were continued from 2000 to 3000 iterations
+(\cref{sec:iterative-convergence}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{convergence_grids_spalartAllmaras_a05.png}
+  \caption{Convergence of the \SA{} grid study at $\AoA = 5\degree$: initial residuals (top) and
+    $\CL$, $\CD$ and $\CM$ on the coarse, medium and fine grids.}
+  \label{fig:conv-a05}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{convergence_grids_spalartAllmaras_a15.png}
+  \caption{Convergence of the \SA{} grid study at $\AoA = 15\degree$, as in \cref{fig:conv-a05}.}
+  \label{fig:conv-a15}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{convergence_grids_spalartAllmaras_a25.png}
+  \caption{Convergence of the \SA{} grid study at $\AoA = 25\degree$, as in \cref{fig:conv-a05}.
+    The runs were continued from 2000 to 3000 iterations.}
+  \label{fig:conv-a25}
+\end{figure}
