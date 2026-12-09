@@ -1,0 +1,25 @@
+{
+  "case": "\\\\wsl.localhost\\Ubuntu\\home\\tjsenoj\\projects\\ssam-gen5-cfd\\simulations\\cases\\spalartAllmaras\\openfoamMedium\\a25",
+  "time": 3000.0,
+  "qstar": 400.0,
+  "q": 3118771.5938384766,
+  "c_ref": 0.2265,
+  "u_inf": 20.0,
+  "colour": "|U|/U_inf",
+  "urange": [
+    0.0,
+    2.0
+  ],
+  "box": [
+    -0.05,
+    1.6,
+    0.0,
+    0.5,
+    -0.2,
+    0.8
+  ],
+  "vertices": 37980,
+  "triangles": 71746,
+  "umag_min": 0.03695645555853844,
+  "umag_max": 2.026183605194092
+}

@@ -15,7 +15,7 @@
 \usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[L]{\small\nouppercase{\firstleftmark}}   % section in effect at the top of the page (extramarks)
 \fancyhead[R]{\small SSAM-Gen5 RANS and DDES Validation}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -47,6 +47,8 @@
 % Float placement: LaTeX's defaults put any deferred float taller than half the text area on a
 % page of its own (\floatpagefraction 0.5) and allow only 70% of a page to be floats. Relaxed so
 % large figures sit at the top of a text page instead.
+\usepackage{extramarks}                  % \firstleftmark for the running header
+\usepackage[section]{placeins}           % floats never drift past the next \section
 \renewcommand{\topfraction}{0.85}        % max fraction of a page for floats at the top
 \renewcommand{\bottomfraction}{0.6}      % ... at the bottom
 \renewcommand{\textfraction}{0.1}        % min fraction of a page that must be text

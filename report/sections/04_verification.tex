@@ -40,7 +40,8 @@ range of the three solutions \citep{Celik2008}. Grid convergence of turbulent se
 is often non-asymptotic even on very fine grids \citep{Diskin2015}, so the convergence type is
 reported for each coefficient alongside the uncertainty.
 
-\Cref{tab:grid-study} lists the results.
+\Cref{tab:grid-study} lists the results, and \cref{fig:grid-convergence} shows them normalised by
+the fine-grid value.
 
 \begin{table}[htbp]
   \centering
@@ -84,6 +85,14 @@ reported for each coefficient alongside the uncertainty.
   \end{tabular}
 \end{table}
 
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{grid_convergence_spalartAllmaras.png}
+  \caption{Grid convergence of the force coefficients at $\AoA = 5\degree$, $15\degree$ and
+    $25\degree$, normalised by the fine-grid value.}
+  \label{fig:grid-convergence}
+\end{figure}
+
 At $5\degree$ and $15\degree$ the convergence is oscillatory: in every coefficient except $\CD$ at
 $15\degree$ the medium grid lies outside the coarse--fine interval. The differences between the
 grids are of the same size as the limit-cycle amplitude of the coarse and medium grids, so the
@@ -118,15 +127,19 @@ three grids were rebuilt with the revised settings before the results in \cref{t
 were computed. The change moved all three coefficients towards the wall-resolved \fluent{}
 solution.
 
+% Grid family against the reference CFD (fig:grids-vs-paper; postprocessing/compare_grids_paper.py).
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{grid_convergence_spalartAllmaras.png}
-  \caption{Grid convergence of the force coefficients at $\AoA = 5\degree$, $15\degree$ and
-    $25\degree$, normalised by the fine-grid value.}
-  \label{fig:grid-convergence}
+  \includegraphics[width=\textwidth]{grids_vs_paper_spalartAllmaras.png}
+  \caption{\openfoam{} \SA{} on the coarse, medium and fine grids against the experiment and the
+    \fluent{} \SA{} results of \citet{Giannelis2023}. Top: force coefficients against angle of
+    attack. Bottom: difference from the experiment, interpolated to the same angle, for the three
+    grids and the \fluent{} curve; the grey band is the experimental uncertainty. Grid points are
+    offset slightly in $\AoA$ for legibility; coefficients are the mean of the last 500
+    iterations.}
+  \label{fig:grids-vs-paper}
 \end{figure}
 
-% Grid family against the reference CFD (fig:grids-vs-paper; postprocessing/compare_grids_paper.py).
 \Cref{fig:grids-vs-paper} compares the three grids with the reference \fluent{} \SA{} solution
 on the authors' fine grid and with the experiment. At $5\degree$ the \openfoam{} grids lie within
 1.6\% of the \fluent{} lift and 0.003 of its pitching moment, and 4--7\% above its drag. Both codes
@@ -151,18 +164,7 @@ outside the band, while $\CD$ agrees. This low-angle offset is the same on all t
 in \fluent{}, so it is not a resolution error; \citet{Giannelis2023} attribute it to the fully
 turbulent assumption at this Reynolds number, and it is discussed in \cref{sec:results}.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{grids_vs_paper_spalartAllmaras.png}
-  \caption{\openfoam{} \SA{} on the coarse, medium and fine grids against the experiment and the
-    \fluent{} \SA{} results of \citet{Giannelis2023}. Top: force coefficients against angle of
-    attack. Bottom: difference from the experiment, interpolated to the same angle, for the three
-    grids and the \fluent{} curve; the grey band is the experimental uncertainty. Grid points are
-    offset slightly in $\AoA$ for legibility; coefficients are the mean of the last 500
-    iterations.}
-  \label{fig:grids-vs-paper}
-\end{figure}
-
+\FloatBarrier
 \subsection{Choice of Production Grid}
 \label{sec:production-grid}
 The angle-of-attack sweeps (\cref{sec:results}) are run on the medium grid. The choice weighs the

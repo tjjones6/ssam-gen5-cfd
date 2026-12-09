@@ -476,4 +476,5 @@ def main():
         print(f"{sc.render.filepath}  {sc.render.resolution_x}x{sc.render.resolution_y}{scale_note}")
 
 
-main()
+if __name__ == "__main__":     # Blender --python runs it as __main__; importable for the helpers
+    main()
