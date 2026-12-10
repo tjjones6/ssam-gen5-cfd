@@ -2,6 +2,7 @@
 
     pvbatch postprocessing/export_q_isosurface.py medium 25
     pvbatch postprocessing/export_q_isosurface.py fine 25 --qstar 20 --time 3000
+    pvbatch postprocessing/export_q_isosurface.py medium 25 --qstar 50 --model SST
 
 Q* = Q (c / U_inf)^2, with c the mean aerodynamic chord (0.2265 m) and U_inf = 20 m/s, so the
 threshold means the same thing on every grid and angle. The isosurface is cut to a box around the
@@ -9,8 +10,9 @@ aircraft and its wake (the far field holds only noise), small fragments are drop
 on the surface is written into the vertex colour (grey level, 0..1 over --urange) so Blender can
 colour it with a ColorRamp: low axial velocity in a vortex core marks breakdown.
 
-Runs with ParaView's pvbatch (WSL: /usr/bin/pvbatch). Output: postprocessing/figures/blenderRenders/
-qiso_<level>_<aoa>_q<Q*>.ply plus a .json with the settings and the colour range.
+Runs with ParaView's pvbatch (Windows pvbatch.exe from WSL: the Linux 5.11 build has no Python).
+Output: postprocessing/figures/blenderRenders/qiso_<model>_<level>_<aoa>_q<Q*>.ply (model SA, SST,
+...) plus a .json with the settings and the colour range.
 """
 import argparse
 import json
@@ -26,6 +28,8 @@ from vtk.numpy_interface import dataset_adapter as dsa
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 C_REF, U_INF = 0.2265, 20.0
+# make_case.sh short names -> case folders (plot_style.py is not imported: pvbatch runs Windows Python)
+MODELS = {"SA": "spalartAllmaras", "SST": "kOmegaSST", "RKE": "realizableKE", "SSTLM": "kOmegaSSTLM"}
 
 
 def aoa_folder(a):
@@ -37,7 +41,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("level", help="coarse | medium | fine")
     ap.add_argument("aoa", help="angle of attack in degrees")
-    ap.add_argument("--model", default="spalartAllmaras")
+    ap.add_argument("--model", default="SA", help="SA | SST | RKE | SSTLM, or the folder under simulations/cases")
     ap.add_argument("--qstar", type=float, nargs="+", default=[10.0],
                     help="Q* threshold(s); one PLY per value from a single read (default 10)")
     ap.add_argument("--time", type=float, help="time step to read (default: latest)")
@@ -51,8 +55,10 @@ def main():
     ap.add_argument("--min-cells", type=int, default=200, help="drop fragments with fewer triangles")
     ap.add_argument("--out", help="output .ply")
     a = ap.parse_args(sys.argv[1:])
+    folder = MODELS.get(a.model.upper(), a.model)
+    short = {v: k for k, v in MODELS.items()}.get(folder, folder)
 
-    case = os.path.join(ROOT, "simulations", "cases", a.model, f"openfoam{a.level.capitalize()}", aoa_folder(a.aoa))
+    case = os.path.join(ROOT, "simulations", "cases", folder, f"openfoam{a.level.capitalize()}", aoa_folder(a.aoa))
     foam = os.path.join(case, "case.foam")
     if not os.path.exists(foam):
         open(foam, "w").close()        # empty marker file the reader needs
@@ -120,7 +126,7 @@ output.VTKObject.GetPointData().AddArray(d)
         print(f"{len(pts)} vertices, {len(faces)} triangles;  |U|/U_inf on surface {umag.min():.2f}..{umag.max():.2f}")
 
         out = a.out or os.path.join(ROOT, "postprocessing", "figures", "blenderRenders",
-                                    f"qiso_{a.level}_{aoa_folder(a.aoa)}_q{qs:g}.ply")
+                                    f"qiso_{short}_{a.level}_{aoa_folder(a.aoa)}_q{qs:g}.ply")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, "wb") as f:
             f.write((f"ply\nformat binary_little_endian 1.0\ncomment Q*={qs:g} {case} t={t:g}\n"

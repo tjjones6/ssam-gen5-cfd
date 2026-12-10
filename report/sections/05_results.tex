@@ -6,14 +6,16 @@
 % CL, CD, CM against experiment and Fluent SA: agreement up to ~20 deg, the pitch break at
 % ~12 deg, high-AoA CM above the experiment; OpenFOAM vs scFLOW. The grid family against Fluent
 % SA is in fig:grids-vs-paper (Verification).
+% Figure: python3 postprocessing/compare_exp_cfd.py   -> aoa_sweep_medium.png (SA, and SST once run)
 \todo{Comparison with experiment and reference CFD; the grid dependence is shown in
 \cref{fig:grids-vs-paper}.}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{aoa_sweep_spalartAllmaras.png}
+  \includegraphics[width=\textwidth]{aoa_sweep_medium.png}
   \caption{Lift, drag and pitching-moment coefficients against angle of attack: \openfoam{}
-    and \scflow{} (Spalart--Allmaras), experiment and \fluent{} \SA{} \citep{Giannelis2023}.}
+    Spalart--Allmaras on the medium grid, the experiment, and the \fluent{} SA and SST results
+    \citep{Giannelis2023}.}
   \label{fig:aoa-sweep}
 \end{figure}
 
@@ -21,16 +23,15 @@
 \label{sec:results-sst}
 % Same grid (medium) and settings; differences in CL slope break, vortex strength and CM at
 % high AoA. Compare the SA-SST spread with the paper's (Fluent SST is lower in CL and CM at high
-% AoA). compare_exp_cfd.py can plot both:
-%   python3 postprocessing/compare_exp_cfd.py simulations/cases/{spalartAllmaras,kOmegaSST}/openfoamMedium \
-%       --paper SA SST --plot postprocessing/figures/aoaSweep/aoa_sweep_SA_SST.png
+% AoA). Figure (default once the SST sweep has results):
+%   python3 postprocessing/compare_exp_cfd.py   -> aoa_sweep_medium.png (the same figure as fig:aoa-sweep)
 \todo{SA vs SST.}
 
 \begin{figure}[htbp]
   \centering
-  \placeholder{aoa\_sweep\_SA\_SST.png: SA and SST on the medium grid with the experiment and
-    \fluent{} SA/SST}
-  % \includegraphics[width=\textwidth]{aoa_sweep_SA_SST.png}
+  \placeholder{aoa\_sweep\_medium.png with the SST series, or drop this figure and refer to
+    \cref{fig:aoa-sweep}}
+  % \includegraphics[width=\textwidth]{aoa_sweep_medium.png}
   \caption{Turbulence-model sensitivity: \openfoam{} SA and \SST{} on the medium grid, with the
     experiment and the \fluent{} SA and SST results \citep{Giannelis2023}.}
   \label{fig:sa-sst}
@@ -70,5 +71,27 @@
 \end{figure}
 
 \subsection{Flow Field}
-% Surface pressure / y+ and vortex visualisation from ParaView (report/figures/).
-\todo{Flow-field results.}
+\label{sec:flow-field}
+% Surface Cp, 3x3 grid per model (rows AoA, columns grid); the y+ grids are in sec:wall-resolution.
+% Screenshots: ParaView macro postprocessing/paraViewMacros/Cp_contours.py, saved as
+%   postprocessing/figures/contours/Cp_<SA|SST>_<level>_<a05|a15|a25>_<top|bot>.png
+% Missing files show as gray tiles. Color bar: python3 postprocessing/plot_contour_colorbars.py
+\todo{Surface pressure: growth of the leading-edge suction footprint of the wing and chine
+  vortices with $\AoA$; grid sensitivity of the vortex footprint at $25\degree$; SA vs \SST{}.
+  Vortex visualization.}
+
+\begin{figure}[p]
+  \centering
+  \contourgrid{Cp}{SA}
+  \caption{Surface pressure coefficient on the upper (left of each pair) and lower (right, viewed
+    from below) surfaces, \openfoam{} \SA{}. Rows: angle of attack; columns: grid. Contour lines
+    every 0.25; values below $-3$ are shown at the end color.}
+  \label{fig:cp-sa}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \contourgrid{Cp}{SST}
+  \caption{Surface pressure coefficient, \openfoam{} \SST{}; layout as in \cref{fig:cp-sa}.}
+  \label{fig:cp-sst}
+\end{figure}

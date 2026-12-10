@@ -80,7 +80,7 @@ scflow/
   scflowTemplatesSA/    scFLOW settings (.sph); the .pph/.gph projects stay local (gitignored, >100 MB)
 postprocessing/       compare_exp_cfd.py: OpenFOAM/scFLOW coefficients vs experiment and the paper's CFD (table, plot, CSV);
                       grid_convergence.py: grid convergence index (Celik et al. 2008);
-                      compare_grids_paper.py: SA coarse/medium/fine vs the paper's Fluent SA and experiment, with offsets from the experiment;
+                      compare_grids_paper.py: coarse/medium/fine vs the paper's Fluent result for the same model (SA or SST) and experiment, with offsets from the experiment;
                       plot_openfoam_convergence.py: residual / force histories of one case, or --grids <AoA> for the 3-grid comparison (Appendix A);
                       surface_breakdown.py: CM, y+ and layer coverage per surface region;
                       layer_coverage.py: prism-layer holes of a grid from the mesh alone (edges vs elsewhere);
@@ -130,7 +130,7 @@ full options. Names used below:
 | 4 Monitor | `openfoam/scripts/coeffs.sh` | CL, CD, CM per iteration (`-f` to follow) | terminal |
 | | `postprocessing/plot_openfoam_convergence.py` | residual and force histories of one case; `--grids <AoA>`: coarse/medium/fine side by side (Appendix A) | `figures/residualConvergence/`, `figures/aeroCoeffConvergence/` |
 | 5 Grid study | `postprocessing/grid_convergence.py` | GCI (Celik et al. 2008) for CL, CD, CM | `figures/gridConvergence/`, CSV |
-| | `postprocessing/compare_grids_paper.py` | coarse/medium/fine vs Fluent SA and experiment | `figures/aoaSweep/grids_vs_paper_*.png` |
+| | `postprocessing/compare_grids_paper.py` | coarse/medium/fine vs Fluent (same model) and experiment; `--model SST` | `figures/aoaSweep/grids_vs_paper_*.png` |
 | | `postprocessing/surface_breakdown.py` | CM, y+ and layer coverage per surface region | terminal |
 | 6 Validation | `postprocessing/extract_paper_cfd.py` | the paper's Fluent results from its Figure 10 (once) | `experimentalData/paperCFD_fig10.csv` |
 | | `postprocessing/compare_exp_cfd.py` | AoA sweep vs experiment and Fluent | `figures/aoaSweep/`, CSV |
@@ -138,6 +138,8 @@ full options. Names used below:
 | 8 Figures | `postprocessing/make_render_stl.py` | fine STEP tessellation for rendering (once) | `geometry/aircraft_render.stl` |
 | | `postprocessing/blender_geometry.py` | **Windows** Blender renders, third-angle views at one scale | `figures/blenderRenders/` |
 | | `postprocessing/make_geometry_figure.py` | legacy: ParaView screenshots → same-scale panels | `figures/miscellaneous/geometry_panel_*.png` |
+| | ParaView macros `Cp_contours.py`, `cpToYplus_contours.py` | upper/lower surface Cp and y+ screenshots, saved by hand as `<Cp\|yplus>_<SA\|SST>_<level>_<a05\|a15\|a25>_<top\|bot>.png`; the report's 3×3 grids pick them up, with grey tiles for files not there yet | `figures/contours/` |
+| | `postprocessing/plot_contour_colorbars.py` | shared Cp and y+ colour bars for those grids (match the ParaView ranges: Cp −3 to 1, y+ 0 to 30 with red above) | `figures/contours/colorbar_*.pdf` |
 | | `postprocessing/plot_style.py` | shared figure style (imported, not run) | – |
 | 9 Report | `report/` + `latexmk` | build the LaTeX report | `report/build/main.pdf` |
 | Archive | `openfoam/scripts/paper_grid/` | Phase A: the paper's Pointwise grids → OpenFOAM (diverged) | `simulations/grids/pointwise<Level>/` |
@@ -204,6 +206,7 @@ openfoam/scripts/coeffs.sh simulations/cases/spalartAllmaras/openfoamFine/a25 -f
 python3 postprocessing/plot_openfoam_convergence.py fine 25
 python3 postprocessing/plot_openfoam_convergence.py fine 25 --forces
 python3 postprocessing/plot_openfoam_convergence.py --grids 25        # Appendix A: coarse / medium / fine at one AoA
+python3 postprocessing/plot_openfoam_convergence.py --grids 25 --model SST
 ```
 
 ### 5. Grid study
@@ -212,11 +215,13 @@ After every grid has reached the same iteration count (means of the last 500 ite
 
 ```bash
 python3 postprocessing/grid_convergence.py --csv results/grid_convergence_SA.csv
+python3 postprocessing/grid_convergence.py --model SST --csv results/grid_convergence_SST.csv
 python3 postprocessing/compare_grids_paper.py
+python3 postprocessing/compare_grids_paper.py --model SST     # against Fluent SST
 python3 postprocessing/surface_breakdown.py simulations/cases/spalartAllmaras/openfoam{Medium,Fine}/a25
 ```
 
-`compare_grids_paper.py` skips cases with fewer than 1000 iterations (still running). Its bottom row shows offsets from the experiment, with the experimental uncertainty as a band; `--baseline fluent` shows offsets from the Fluent SA curve instead.
+`compare_grids_paper.py` skips cases with fewer than 1000 iterations (still running). Its bottom row shows offsets from the experiment, with the experimental uncertainty as a band; `--baseline fluent` shows offsets from the Fluent curve instead.
 
 ### 6. Validation against the experiment
 
@@ -224,9 +229,9 @@ python3 postprocessing/surface_breakdown.py simulations/cases/spalartAllmaras/op
 (`python3 postprocessing/extract_paper_cfd.py`, reads the paper PDF in `docs/`).
 
 ```bash
-python3 postprocessing/compare_exp_cfd.py simulations/cases/spalartAllmaras/openfoamMedium --paper SA SST
-python3 postprocessing/compare_exp_cfd.py simulations/cases/{spalartAllmaras,kOmegaSST}/openfoamMedium \
-    --paper SA SST --plot postprocessing/figures/aoaSweep/aoa_sweep_SA_SST.png
+python3 postprocessing/compare_exp_cfd.py                 # SA + SST, medium grid -> aoa_sweep_medium.png
+python3 postprocessing/compare_exp_cfd.py --models SA     # SA only -> aoa_sweep_medium_SA.png
+python3 postprocessing/compare_exp_cfd.py --level coarse  # SA + SST, coarse grid -> aoa_sweep_coarse.png
 ```
 
 ### 7. scFLOW mesh

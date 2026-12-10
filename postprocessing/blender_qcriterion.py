@@ -1,6 +1,6 @@
 """Render a Q* isosurface (from export_q_isosurface.py) over the aircraft in Blender (4.2+).
 
-    blender -b --python postprocessing/blender_qcriterion.py -- --ply postprocessing/figures/blenderRenders/qiso_medium_a25_q10.ply --gpu
+    blender -b --python postprocessing/blender_qcriterion.py -- --ply postprocessing/figures/blenderRenders/qiso_SA_medium_a25_q50.ply --gpu
 
 The isosurface and the half-model STL are both mirrored across y = 0. The vortices are coloured by
 |U|/U_inf, read from the PLY's vertex colour (grey 0..1 over the exporter's --urange, written in its

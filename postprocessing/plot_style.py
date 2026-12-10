@@ -14,7 +14,16 @@ SERIES = ["#257de0", "#f47230", "#00b894", "#6a4ce2", "#ee7fac", "#008a17", "#f2
 COEF_LABELS = {"CL": "$C_L$", "CD": "$C_D$", "CM": "$C_M$"}
 MODEL_NAMES = {"spalartAllmaras": "Spalart–Allmaras", "kOmegaSST": "k–ω SST",
                "kEpsilon": "k–ε", "realizableKE": "Realizable k–ε"}
+# make_case.sh short names <-> folders under simulations/cases
+MODEL_SHORT = {"spalartAllmaras": "SA", "kOmegaSST": "SST", "realizableKE": "RKE", "kOmegaSSTLM": "SST-LM"}
+MODEL_ALIASES = {"SA": "spalartAllmaras", "SST": "kOmegaSST", "RKE": "realizableKE", "SSTLM": "kOmegaSSTLM",
+                 "SST-LM": "kOmegaSSTLM"}
 SEP = "   |   "
+
+
+def model_folder(name):
+    """'SA' / 'sst' / 'kOmegaSST' -> the folder name under simulations/cases ('kOmegaSST')."""
+    return MODEL_ALIASES.get(name.upper(), name)
 
 
 def setup():

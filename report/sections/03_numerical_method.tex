@@ -8,21 +8,21 @@ The steady RANS simulations in \openfoam{} v2312 \citep{Weller1998, OpenFOAMv231
 freestream is $U_\infty = 20\unit{m/s}$ with $\nu = 1.46\times10^{-5}\unit{m^2/s}$, giving
 $\Rey = 3.1\times10^{5}$ on the mean aerodynamic chord, the wind-tunnel condition of
 \citet{Giannelis2023}; at this speed the flow is incompressible. Convection of momentum is
-discretised with the bounded second-order \code{linearUpwindV} scheme and convection of the
+discretized with the bounded second-order \code{linearUpwindV} scheme and convection of the
 turbulence variables with \code{limitedLinear}. Gradients use cell-limited Gauss linear
 interpolation, and the Laplacian and surface-normal gradients use a non-orthogonal correction
 limited to 0.33, with one non-orthogonal corrector per iteration, because a few hundred faces on
 each grid exceed $70\degree$ non-orthogonality (\cref{sec:mesh}). Pressure is solved with
 geometric--algebraic multigrid (GAMG) and the other variables with symmetric Gauss--Seidel. The
 under-relaxation factors are 0.3 for pressure and 0.7 for velocity and $\nutilde$. Each case is
-initialised with a potential-flow solution (\code{potentialFoam}) and run in parallel on four to
+initialized with a potential-flow solution (\code{potentialFoam}) and run in parallel on four to
 eight processes.
 
 \scflow{} solves the same equations with its pressure-based incompressible solver on the coarse
 \openfoam{} grid, exported to CGNS so that both codes share one mesh.
 \todo{scFLOW schemes, relaxation and convergence settings (from the \code{.sph} templates).}
 
-\subsection{Turbulence Modelling}
+\subsection{Turbulence Modeling}
 \label{sec:turbulence}
 % Framework and intuition from \citet{Pope2000}: the Reynolds-stress closure problem and the
 % turbulent-viscosity (Boussinesq) hypothesis and its limits (ch. 10, turbulent-viscosity
@@ -48,7 +48,7 @@ eight processes.
 %  - SA-DDES \citep{Spalart2006}: RANS in the attached boundary layers, LES where the grid can
 %    resolve the separated eddies (vortex breakdown, the burst vortex over the fins). Needs a
 %    transient run, an LES-quality grid in the separated region and long averaging; the
-%    shielding function protects the boundary layer from grid-induced separation; the "grey
+%    shielding function protects the boundary layer from grid-induced separation; the "gray
 %    area" between RANS and LES can delay resolved turbulence.
 %  - Wall treatment: OpenFOAM runs here with wall functions (y+ ~ 10, nutUSpaldingWallFunction)
 %    vs wall-resolved y+ < 1 in the paper.
@@ -75,16 +75,16 @@ here because $\yplus$ is not uniform: the area-averaged $\yplus$ at $\AoA = 5\de
 upper fuselage. The reference CFD of \citet{Giannelis2023} resolves the wall instead
 ($\yplus < 1$).
 
-Forces are integrated over the aircraft surface and non-dimensionalised with the half-model
+Forces are integrated over the aircraft surface and nondimensionalized with the half-model
 reference area $A_\mathrm{ref} = 0.05455\unit{m^2}$ (half of $0.1091\unit{m^2}$) and the mean
 aerodynamic chord $l_\mathrm{ref} = 0.2265\unit{m}$. The pitching moment is taken about the
-centre of gravity, $0.4385\unit{m}$ aft of the nose, and is positive nose-up, as in the paper.
+center of gravity, $0.4385\unit{m}$ aft of the nose, and is positive nose-up, as in the paper.
 
 \subsection{Mesh Generation}
 \label{sec:mesh}
 The paper's Pointwise grids diverged in \code{simpleFoam}, so all \openfoam{} grids are generated
 with \code{snappyHexMesh}. It starts from a uniform Cartesian background mesh, refines it
-towards the surface, cuts and snaps the cells to the geometry, and finally extrudes prism layers
+toward the surface, cuts and snaps the cells to the geometry, and finally extrudes prism layers
 from the wall. Around the background cell size $\Delta_0$, each refinement level halves the cell.
 The surface is refined to levels 8--9 (level 9 along sharp edges and where the surface curves by
 more than a set angle within a cell), and nested regions hold level 6 in a box around the body,
@@ -184,7 +184,7 @@ were therefore all run to a fixed 2000 iterations, extended to 3000 at $25\degre
 is compared over the same last 500 iterations. On the coarse and medium grids the coefficients
 settle into small limit cycles rather than a fixed value (\cref{sec:iterative-convergence}); the
 mean over the window filters these out.
-\Cref{tab:runs} summarises the simulations.
+\Cref{tab:runs} summarizes the simulations.
 
 \begin{table}[htbp]
   \centering

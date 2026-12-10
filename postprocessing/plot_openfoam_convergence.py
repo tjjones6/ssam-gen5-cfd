@@ -6,9 +6,14 @@
     python3 postprocessing/plot_openfoam_convergence.py coarse -5 --plot results/res_coarse_am05.png
     python3 postprocessing/plot_openfoam_convergence.py --case path/to/case
     python3 postprocessing/plot_openfoam_convergence.py --grids 25
+    python3 postprocessing/plot_openfoam_convergence.py --grids 25 --model SST
+    python3 postprocessing/plot_openfoam_convergence.py medium 5 --forces --model SST
 
 The case is simulations/cases/<model>/openfoam<Level>/<aoa folder>: the AoA is given in
-degrees (5 -> a05, -5 -> am05, 12.5 -> a12.5) or as the folder name itself.
+degrees (5 -> a05, -5 -> am05, 12.5 -> a12.5) or as the folder name itself. --model is the
+folder name (spalartAllmaras, kOmegaSST, ...) or its make_case.sh short name (SA, SST, RKE, SSTLM).
+The residual panel shows whichever turbulence fields the case solved (nuTilda for SA; k and
+omega for SST), each in a fixed colour.
 
 Reads postProcessing/residuals/*/solverInfo.dat (the solverInfo function object in the
 template controlDict) and plots the initial residual of each solved field (Ux, Uy, Uz, p
@@ -42,6 +47,7 @@ import matplotlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from compare_exp_cfd import ROOT, aoa_from_name, history_openfoam  # noqa: E402
 from grid_convergence import n_cells  # noqa: E402
+from plot_style import model_folder  # noqa: E402
 from plot_style import (COEF_LABELS, INK, INK2, MODEL_NAMES, SEP, SERIES, WINDOW,  # noqa: E402
                         header, legend, setup, style)
 
@@ -116,19 +122,26 @@ def plot_grids(a, plt):
     folder = aoa_folder(a.grids)
     levels = [lv[0].upper() + lv[1:] for lv in a.levels]
     cases = [os.path.join(ROOT, "simulations", "cases", a.model, f"openfoam{lv}", folder) for lv in levels]
-    for c in cases:
-        if not os.path.isdir(c):
-            sys.exit(f"no case folder {c}")
-    data = []
-    for c in cases:
+    # grids without results yet (not run, or just started) are left out with a note, so the
+    # figure can be checked while a grid study is still in the queue
+    data, kept, skipped = [], [], []
+    for c, lv in zip(cases, levels):
+        hist = history_openfoam(c) if os.path.isdir(c) else None
+        if hist is None or len(hist) < 10 or \
+                not glob.glob(os.path.join(c, "postProcessing", "residuals", "*", "solverInfo.dat")):
+            skipped.append(lv)
+            continue
         t, res, restarts = read_solver_info(c)
-        hist = history_openfoam(c)
-        if hist is None:
-            sys.exit(f"no forceCoeffs1 history in {c}")
         data.append((t, res, restarts, hist))
+        kept.append((c, lv))
+    if not data:
+        sys.exit(f"no results yet for {folder} on any of: {', '.join(levels)} ({a.model})")
+    if skipped:
+        print(f"no results yet on {', '.join(skipped)}; plotting {', '.join(lv for _, lv in kept)} only")
+    cases, levels = [c for c, _ in kept], [lv for _, lv in kept]
 
     ncol = len(cases)
-    fig, axes = plt.subplots(4, ncol, figsize=(3.4 * ncol + 0.4, 10.5), sharex="col", sharey="row",
+    fig, axes = plt.subplots(4, ncol, figsize=(max(3.4 * ncol + 0.4, 10.6), 10.5), sharex="col", sharey="row",
                              gridspec_kw=dict(height_ratios=[1.6, 1, 1, 1]), squeeze=False)
     names = ("CL", "CD", "CM")
     # shared coefficient limits per row: the settled part (last 3/4) of every grid
@@ -185,7 +198,9 @@ def plot_grids(a, plt):
     aoa = aoa_from_name(folder)
     sub = SEP.join(["SSAM-Gen5", MODEL_NAMES.get(a.model, a.model), "OpenFOAM simpleFoam",
                     f"Shaded: last {a.avg} iterations   Dashed: window mean   Label: mean \u00b1 half-range"])
-    fig.tight_layout(rect=(0, 0, 1, header(fig, f"Convergence on the Three Grids, \u03b1 = {aoa:g}\u00b0", sub)))
+    which = ("the Three Grids" if ncol == 3 else
+             f"the {' and '.join(levels)} Grid{'s' if ncol > 1 else ''}")
+    fig.tight_layout(rect=(0, 0, 1, header(fig, f"Convergence on {which}, \u03b1 = {aoa:g}\u00b0", sub)))
     out = a.plot or os.path.join(ROOT, "postprocessing", "figures", "aeroCoeffConvergence",
                                  f"convergence_grids_{a.model}_{folder}.png")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -199,7 +214,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("level", nargs="?", help="grid level: coarse, medium, fine, or a variant such as mediumWake")
     ap.add_argument("aoa", nargs="?", help="angle of attack in degrees (5, -5, 12.5) or folder name (a05)")
-    ap.add_argument("--model", default="spalartAllmaras", help="folder under simulations/cases (default %(default)s)")
+    ap.add_argument("--model", default="spalartAllmaras",
+                    help="folder under simulations/cases, or SA | SST | RKE | SSTLM (default %(default)s)")
     ap.add_argument("--case", help="case folder; overrides level, aoa and --model")
     ap.add_argument("--forces", action="store_true", help="also plot CL, CD, CM histories")
     ap.add_argument("--avg", type=int, default=500, help="averaging window, shaded (default %(default)s)")
@@ -209,6 +225,7 @@ def main():
     ap.add_argument("--levels", nargs="+", default=["coarse", "medium", "fine"],
                     help="grid levels for --grids (default coarse medium fine)")
     a = ap.parse_args()
+    a.model = model_folder(a.model)
 
     if a.grids:
         if not a.show:

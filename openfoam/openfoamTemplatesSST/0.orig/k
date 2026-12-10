@@ -1,0 +1,39 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 OpenFOAM template (v2312). Per-case values come from system/caseParams.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      k;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include        "include/initialConditions"
+
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform $kInf;
+
+boundaryField
+{
+    #includeEtc "caseDicts/setConstraintTypes"     // symmetry
+
+    farfield
+    {
+        type            freestream;
+        freestreamValue $internalField;
+    }
+
+    aircraft
+    {
+        // y+ on the snappy grids is ~7-12 on average and up to ~85-107 (buffer/log layer), so
+        // a wall function, not the low-Re k = 0 condition (which assumes y+ ~ 1)
+        type            kqRWallFunction;
+        value           $internalField;
+    }
+}
+
+// ************************************************************************* //

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Grid Convergence Index (Celik et al. 2008, J. Fluids Eng. 130, 078001) for CL, CD, CM.
 
-    python3 postprocessing/grid_convergence.py      # SA grid study: a05 a15 a25, mean of last 500
+    python3 postprocessing/grid_convergence.py              # SA grid study: a05 a15 a25, mean of last 500
+    python3 postprocessing/grid_convergence.py --model SST  # the same study for k-omega SST
     python3 postprocessing/grid_convergence.py simulations/cases/spalartAllmaras/openfoam{Coarse,Medium,Fine} a05 \
         --avg 500 --csv results/grid_convergence_SA.csv
 
@@ -10,7 +11,7 @@ to postprocessing/figures/gridConvergence/grid_convergence_<model>.png, e.g. gri
 unless --plot gives another path; --no-plot skips it.
 
 Give three case groups (coarse, medium, fine, in that order) and one or more AoA folder names;
-with none, the SA OpenFOAM grid study is used (openfoamCoarse/Medium/Fine, a05 a15 a25, --avg 500).
+with none, the OpenFOAM grid study of --model (default SA) is used (openfoamCoarse/Medium/Fine, a05 a15 a25, --avg 500).
 Coefficients are the mean of the last --avg iterations (same as compare_exp_cfd.py), and the cell
 counts are read from each case's constant/polyMesh/owner header, so h ~ N^(-1/3).
 
@@ -88,14 +89,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cases", nargs="*", help="coarse, medium and fine case groups, then AoA folder names "
                                              "(default: the SA grid study, a05 a15 a25)")
+    ap.add_argument("--model", default="spalartAllmaras",
+                    help="model for the default grid study: folder under simulations/cases, or SA | SST "
+                         "(default spalartAllmaras; ignored when case groups are given)")
     ap.add_argument("--avg", type=int, default=500, help="average over the last N iterations (default 500)")
     ap.add_argument("--csv", help="save the table here (e.g. results/grid_convergence_SA.csv)")
     ap.add_argument("--plot", help="figure path (default postprocessing/figures/gridConvergence/grid_convergence_<model>.png)")
     ap.add_argument("--no-plot", action="store_true", help="do not save the figure")
     args = ap.parse_args()
     if not args.cases:
-        sa = os.path.join(ROOT, "simulations", "cases", "spalartAllmaras")
-        args.cases = [os.path.join(sa, f"openfoam{lv}") for lv in ("Coarse", "Medium", "Fine")] + ["a05", "a15", "a25"]
+        from plot_style import model_folder
+        base = os.path.join(ROOT, "simulations", "cases", model_folder(args.model))
+        args.cases = [os.path.join(base, f"openfoam{lv}") for lv in ("Coarse", "Medium", "Fine")] + ["a05", "a15", "a25"]
     if len(args.cases) < 4:
         ap.error("give three case groups (coarse, medium, fine) and at least one AoA folder name")
     args.groups, args.aoa = args.cases[:3], args.cases[3:]
@@ -183,7 +188,7 @@ def main():
             axi.set_xticks(ticks, labels)
             axi.tick_params(axis="x", labelsize=8.5)
             axi.set_xlim(-0.1 if any_ext else 0.9, h_ref[0] + 0.1)
-            axi.set_xlabel(r"Normalised Grid Spacing, $h / h_\mathrm{fine}$", color=INK)
+            axi.set_xlabel(r"Normalized Grid Spacing, $h / h_\mathrm{fine}$", color=INK)
             sym = COEF_LABELS[k].strip("$")
             axi.set_ylabel(rf"${sym} \,/\, C_{{{sym[2]},\mathrm{{fine}}}}$", color=INK, fontsize=11)
             axi.set_title(names[k], loc="left", fontsize=10.5, color=INK)

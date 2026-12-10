@@ -26,7 +26,7 @@ residual drift is below 4\% of the medium-to-fine differences, so it does not af
 \subsection{Grid Convergence}
 \label{sec:grid-convergence}
 % Refs: GCI procedure \citep{Celik2008, Roache1994, Slater2008}; turbulent-flow caveats \citep{Diskin2015}.
-The discretisation error is estimated following \citet{Celik2008}. For three grids with
+The discretization error is estimated following \citet{Celik2008}. For three grids with
 refinement ratios $r_{21}$ (medium to fine) and $r_{32}$ (coarse to medium) and solutions
 $\phi_1$, $\phi_2$, $\phi_3$ (fine to coarse), the changes $\varepsilon_{21} = \phi_2 - \phi_1$
 and $\varepsilon_{32} = \phi_3 - \phi_2$ define the convergence ratio
@@ -40,7 +40,7 @@ range of the three solutions \citep{Celik2008}. Grid convergence of turbulent se
 is often non-asymptotic even on very fine grids \citep{Diskin2015}, so the convergence type is
 reported for each coefficient alongside the uncertainty.
 
-\Cref{tab:grid-study} lists the results, and \cref{fig:grid-convergence} shows them normalised by
+\Cref{tab:grid-study} lists the results, and \cref{fig:grid-convergence} shows them normalized by
 the fine-grid value.
 
 \begin{table}[htbp]
@@ -89,7 +89,7 @@ the fine-grid value.
   \centering
   \includegraphics[width=\textwidth]{grid_convergence_spalartAllmaras.png}
   \caption{Grid convergence of the force coefficients at $\AoA = 5\degree$, $15\degree$ and
-    $25\degree$, normalised by the fine-grid value.}
+    $25\degree$, normalized by the fine-grid value.}
   \label{fig:grid-convergence}
 \end{figure}
 
@@ -124,7 +124,7 @@ removing most of the layer holes alone raised $\CM$ from 0.122 to 0.139 and $\CL
 times the medium-to-fine difference of the original family. A grid study run on a family whose
 layer coverage changes with refinement measures the layer holes as much as the resolution, so all
 three grids were rebuilt with the revised settings before the results in \cref{tab:grid-study}
-were computed. The change moved all three coefficients towards the wall-resolved \fluent{}
+were computed. The change moved all three coefficients toward the wall-resolved \fluent{}
 solution.
 
 % Grid family against the reference CFD (fig:grids-vs-paper; postprocessing/compare_grids_paper.py).
@@ -134,7 +134,7 @@ solution.
   \caption{\openfoam{} \SA{} on the coarse, medium and fine grids against the experiment and the
     \fluent{} \SA{} results of \citet{Giannelis2023}. Top: force coefficients against angle of
     attack. Bottom: difference from the experiment, interpolated to the same angle, for the three
-    grids and the \fluent{} curve; the grey band is the experimental uncertainty. Grid points are
+    grids and the \fluent{} curve; the gray band is the experimental uncertainty. Grid points are
     offset slightly in $\AoA$ for legibility; coefficients are the mean of the last 500
     iterations.}
   \label{fig:grids-vs-paper}
@@ -163,6 +163,35 @@ the uncertainty is small, both codes under-predict $\CL$ (by 0.021) and $\CM$ (b
 outside the band, while $\CD$ agrees. This low-angle offset is the same on all three grids and
 in \fluent{}, so it is not a resolution error; \citet{Giannelis2023} attribute it to the fully
 turbulent assumption at this Reynolds number, and it is discussed in \cref{sec:results}.
+
+\FloatBarrier
+\subsection{Near-Wall Resolution}
+\label{sec:wall-resolution}
+% y+ of the first cell center on the aircraft surface, 3x3 grid per model (rows AoA, columns grid).
+% Screenshots: ParaView macro postprocessing/paraViewMacros/cpToYplus_contours.py, saved as
+%   postprocessing/figures/contours/yplus_<SA|SST>_<level>_<a05|a15|a25>_<top|bot>.png
+% Missing files show as gray tiles. Color bar: python3 postprocessing/plot_contour_colorbars.py
+\todo{Where the first cell sits: mostly the buffer layer ($5 < \yplus < 30$), handled by the
+  Spalding wall function; $\yplus > 30$ only at leading edges, nose and wingtips; how $\yplus$
+  falls with refinement and rises with $\AoA$. Compare with the wall-resolved $\yplus < 1$ grids
+  of \citet{Giannelis2023}.}
+
+\begin{figure}[p]
+  \centering
+  \contourgrid{yplus}{SA}
+  \caption{Nondimensional wall distance $\yplus$ of the first cell center on the upper (left of
+    each pair) and lower (right, viewed from below) surfaces, \openfoam{} \SA{}. Rows: angle of
+    attack; columns: grid. Red marks $\yplus > 30$, the log-law region.}
+  \label{fig:yplus-sa}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \contourgrid{yplus}{SST}
+  \caption{Nondimensional wall distance $\yplus$ of the first cell center, \openfoam{} \SST{};
+    layout as in \cref{fig:yplus-sa}.}
+  \label{fig:yplus-sst}
+\end{figure}
 
 \FloatBarrier
 \subsection{Choice of Production Grid}
@@ -223,7 +252,7 @@ interest of the study, the medium grid is the coarsest grid whose error stays sm
 \SST{} sweep uses the same grid, so the model comparison is free of grid differences.
 
 Two limits of this argument should be kept in mind. First, the difference from the fine grid is
-not the discretisation error: at $25\degree$ the change per refinement shrinks slowly, so the
+not the discretization error: at $25\degree$ the change per refinement shrinks slowly, so the
 medium grid's error relative to a grid-converged solution is likely larger than its difference
 from the fine grid. Second, the experimental uncertainty is a demanding reference only at low
 angles; at high angles the band is wide enough that even the coarse grid lies inside it.

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""OpenFOAM SA grid family (coarse, medium, fine) against the paper's Fluent SA and the experiment.
+"""OpenFOAM grid family (coarse, medium, fine) against the paper's Fluent result and the experiment.
 
-    python3 postprocessing/compare_grids_paper.py
+    python3 postprocessing/compare_grids_paper.py               # SA, against Fluent SA
+    python3 postprocessing/compare_grids_paper.py --model SST   # SST, against Fluent SST
     python3 postprocessing/compare_grids_paper.py --avg 500 --paper SA --plot report/figures/grids_vs_paper.png
 
 Top row: CL, CD, CM against AoA. Experiment (open circles, with error bars), the authors' Fluent
-SA on their fine grid (grey line; experimentalData/paperCFD_fig10.csv), and this project's three
+result for the same turbulence model (--paper, default: SA for SA, SST for SST) on their fine grid (grey line; experimentalData/paperCFD_fig10.csv), and this project's three
 snappyHexMesh grids (one blue ramp, light = coarse to dark = fine, each with its own marker).
 The grid points are drawn without connecting lines: there are only a few AoAs per grid and a
 line would suggest a curve between them.
@@ -32,6 +33,7 @@ import os
 import numpy as np
 
 from compare_exp_cfd import ROOT, aoa_from_name, load_case, load_exp, load_paper
+from plot_style import MODEL_SHORT, model_folder
 
 GRIDS = ["Coarse", "Medium", "Fine"]
 # sequential blue ramp (light -> dark) for coarse -> fine; markers carry identity as well
@@ -56,8 +58,10 @@ def load_group(path, n_avg, min_iters):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", default="spalartAllmaras", help="folder under simulations/cases (default spalartAllmaras)")
-    ap.add_argument("--paper", default="SA", help="Fluent model from paperCFD_fig10.csv to compare against (default SA)")
+    ap.add_argument("--model", default="spalartAllmaras",
+                    help="folder under simulations/cases, or SA | SST | RKE | SSTLM (default spalartAllmaras)")
+    ap.add_argument("--paper", help="Fluent model from paperCFD_fig10.csv to compare against "
+                                    "(default: the same model, SA or SST)")
     ap.add_argument("--baseline", choices=["exp", "fluent"], default="exp",
                     help="bottom-row reference: experiment (default) or the Fluent curve")
     ap.add_argument("--avg", type=int, default=500, help="average over the last N iterations (default 500)")
@@ -65,6 +69,9 @@ def main():
                     help="skip cases with fewer iterations, e.g. ones still running (default 1000)")
     ap.add_argument("--plot", help="figure path (default postprocessing/figures/aoaSweep/grids_vs_paper_<model>.png)")
     args = ap.parse_args()
+    args.model = model_folder(args.model)
+    if not args.paper:
+        args.paper = MODEL_SHORT.get(args.model, "SA")
 
     exp = load_exp()
     paper = load_paper()

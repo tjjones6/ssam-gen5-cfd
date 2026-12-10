@@ -99,3 +99,35 @@
 % working); replace with \includegraphics once the plot is made
 \newcommand{\placeholder}[2][\textwidth]{%
   \fbox{\parbox[c][0.28\textheight][c]{\dimexpr#1-2\fboxsep-2\fboxrule}{\centering\color{gray}#2}}}
+
+% ---- 3x3 surface-contour grids (rows: AoA 5/15/25, columns: coarse/medium/fine) ---------------
+% \contourgrid{field}{model} reads postprocessing/figures/contours/<field>_<model>_<level>_<aoa>_<top|bot>.png,
+% e.g. Cp_SA_coarse_a05_top.png, and draws a gray "not yet run" tile for any file that does not
+% exist, so new screenshots appear on the next build with no edit here. Each screenshot's own
+% color bar is cropped off (trim, in px = bp since the PNGs carry no dpi); the shared bar is
+% colorbar_<field>.pdf from postprocessing/plot_contour_colorbars.py.
+\newcommand{\contourdir}{../postprocessing/figures/contours}
+\newlength{\contourw}
+\setlength{\contourw}{0.152\textwidth}
+\newcommand{\contouraspect}{1.39}% cropped tile height / width
+\newcommand{\contourtile}[5]{%
+  \IfFileExists{\contourdir/#1_#2_#3_#4_#5.png}%
+    {\includegraphics[width=\contourw, trim=182 178 160 4, clip]{\contourdir/#1_#2_#3_#4_#5.png}}%
+    {{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+      \fcolorbox{black!25}{black!4}{\vbox to \dimexpr\contouraspect\contourw-0.8pt{\vss
+        \hbox to \dimexpr\contourw-0.8pt{\hss\parbox{\dimexpr\contourw-2pt}{\centering\scriptsize\color{gray}not yet\\run}\hss}\vss}}}}}
+\newcommand{\contourpair}[4]{\contourtile{#1}{#2}{#3}{#4}{top}\hspace{1pt}\contourtile{#1}{#2}{#3}{#4}{bot}}
+\newcommand{\contourhead}[1]{%
+  \parbox{\dimexpr2\contourw+1pt}{\centering\small #1\\[-1pt]%
+    \makebox[\contourw]{\scriptsize\color{black!60}upper}\hspace{1pt}\makebox[\contourw]{\scriptsize\color{black!60}lower}}}
+\newcommand{\contourrow}[4]{% field, model, aoa tag, AoA in degrees
+  \rotatebox{90}{\makebox[\contouraspect\contourw]{\small$\AoA = #4\degree$}}
+  & \contourpair{#1}{#2}{coarse}{#3} & \contourpair{#1}{#2}{medium}{#3} & \contourpair{#1}{#2}{fine}{#3}}
+\newcommand{\contourgrid}[2]{%
+  \begin{tabular}{@{}c@{\hspace{3pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{}}
+    & \contourhead{Coarse} & \contourhead{Medium} & \contourhead{Fine} \\[1pt]
+    \contourrow{#1}{#2}{a05}{5} \\[3pt]
+    \contourrow{#1}{#2}{a15}{15} \\[3pt]
+    \contourrow{#1}{#2}{a25}{25} \\
+  \end{tabular}\\[4pt]
+  \includegraphics{\contourdir/colorbar_#1.pdf}}% natural size (3.5 in wide)
