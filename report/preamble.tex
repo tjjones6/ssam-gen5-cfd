@@ -40,6 +40,7 @@
   {../postprocessing/figures/gridConvergence/}
   {../postprocessing/figures/residualConvergence/}
   {../postprocessing/figures/aeroCoeffConvergence/}
+  {../postprocessing/figures/cpStreamwiseStations/}
   {../postprocessing/figures/miscellaneous/}
   {../postprocessing/figures/blenderRenders/}
 }
@@ -101,8 +102,9 @@
   \fbox{\parbox[c][0.28\textheight][c]{\dimexpr#1-2\fboxsep-2\fboxrule}{\centering\color{gray}#2}}}
 
 % ---- 3x3 surface-contour grids (rows: AoA 5/15/25, columns: coarse/medium/fine) ---------------
-% \contourgrid{field}{model} reads postprocessing/figures/contours/<field>_<model>_<level>_<aoa>_<top|bot>.png,
-% e.g. Cp_SA_coarse_a05_top.png, and draws a gray "not yet run" tile for any file that does not
+% \contourgrid{field}{model} reads
+% postprocessing/figures/contours/<model>/<subdir>/<field>_<model>_<level>_<aoa>_<top|bot>.png,
+% e.g. SA/cp/Cp_SA_coarse_a05_top.png (subdir: Cp -> cp, yplus -> yplus), and draws a gray "not yet run" tile for any file that does not
 % exist, so new screenshots appear on the next build with no edit here. Each screenshot's own
 % color bar is cropped off (trim, in px = bp since the PNGs carry no dpi); the shared bar is
 % colorbar_<field>.pdf from postprocessing/plot_contour_colorbars.py.
@@ -110,9 +112,10 @@
 \newlength{\contourw}
 \setlength{\contourw}{0.152\textwidth}
 \newcommand{\contouraspect}{1.39}% cropped tile height / width
+\newcommand{\contoursub}[1]{\ifnum\pdfstrcmp{#1}{Cp}=0 cp\else #1\fi}% field -> subfolder
 \newcommand{\contourtile}[5]{%
-  \IfFileExists{\contourdir/#1_#2_#3_#4_#5.png}%
-    {\includegraphics[width=\contourw, trim=182 178 160 4, clip]{\contourdir/#1_#2_#3_#4_#5.png}}%
+  \IfFileExists{\contourdir/#2/\contoursub{#1}/#1_#2_#3_#4_#5.png}%
+    {\includegraphics[width=\contourw, trim=182 178 160 4, clip]{\contourdir/#2/\contoursub{#1}/#1_#2_#3_#4_#5.png}}%
     {{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
       \fcolorbox{black!25}{black!4}{\vbox to \dimexpr\contouraspect\contourw-0.8pt{\vss
         \hbox to \dimexpr\contourw-0.8pt{\hss\parbox{\dimexpr\contourw-2pt}{\centering\scriptsize\color{gray}not yet\\run}\hss}\vss}}}}}

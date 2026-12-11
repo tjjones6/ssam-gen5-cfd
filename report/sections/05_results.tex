@@ -6,13 +6,33 @@
 % CL, CD, CM against experiment and Fluent SA: agreement up to ~20 deg, the pitch break at
 % ~12 deg, high-AoA CM above the experiment; OpenFOAM vs scFLOW. The grid family against Fluent
 % SA is in fig:grids-vs-paper (Verification).
-% Figure: python3 postprocessing/compare_exp_cfd.py   -> aoa_sweep_medium.png (SA, and SST once run)
-\todo{Comparison with experiment and reference CFD; the grid dependence is shown in
-\cref{fig:grids-vs-paper}.}
+% Figure: python3 postprocessing/compare_exp_cfd.py --models SA   -> aoa_sweep_medium_SA.png
+\Cref{fig:aoa-sweep} compares the \openfoam{} \SA{} sweep on the medium grid with the experiment
+and with the \fluent{} results of \citet{Giannelis2023}; the grid dependence at 5, 15 and
+$25\degree$ is shown in \cref{fig:grids-vs-paper}. The lift is predicted well throughout the range.
+At $-5\degree$ and $0\degree$ it matches the experiment, and at $5\degree$ and $10\degree$ it lies
+0.024 below, the same low-angle offset found in the grid study and in \fluent{}, and attributed by \citet{Giannelis2023} to the fully turbulent
+assumption at this Reynolds number. From $15\degree$ to $25\degree$ the prediction moves above the
+experiment by 0.018--0.052, inside its uncertainty, and at $30\degree$ it is 0.030 below
+($\CL = 1.483$ against 1.513). The drag agrees at $5\degree$ but is under-predicted at $0\degree$ and
+$-5\degree$, as it is by \fluent{}, although fully turbulent boundary layers should if anything raise
+it. From $10\degree$ upwards it is over-predicted by 8--14\%, outside the experimental uncertainty
+at $10\degree$ but inside it from $15\degree$.
+
+The pitching moment shows the same two regimes more clearly. From $-5\degree$ to $10\degree$ \openfoam{}
+under-predicts $\CM$ by 0.007--0.029 (largest at $-5\degree$), well outside the experimental
+uncertainty;
+from $15\degree$ it over-predicts by 0.014--0.026 ($\CM = 0.139$ against 0.115 at $25\degree$),
+inside the uncertainty but consistently nose-up. The experiment also shows a plateau in $\CM$
+between about $12\degree$ and $15\degree$ that the $5\degree$ spacing of the computations cannot
+resolve. Throughout the range \openfoam{} generally tracks \fluent{} \SA{} more closely than either code
+tracks the experiment: within 0.04 in $\CL$ (largest at $30\degree$) and 0.01 in $\CM$. The
+remaining differences from the experiment are therefore common to both codes and to the \SA{}
+model, not specific to the \openfoam{} set-up.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{aoa_sweep_medium.png}
+  \includegraphics[width=\textwidth]{aoa_sweep_medium_SA.png}
   \caption{Lift, drag and pitching-moment coefficients against angle of attack: \openfoam{}
     Spalart--Allmaras on the medium grid, the experiment, and the \fluent{} SA and SST results
     \citep{Giannelis2023}.}
@@ -24,14 +44,27 @@
 % Same grid (medium) and settings; differences in CL slope break, vortex strength and CM at
 % high AoA. Compare the SA-SST spread with the paper's (Fluent SST is lower in CL and CM at high
 % AoA). Figure (default once the SST sweep has results):
-%   python3 postprocessing/compare_exp_cfd.py   -> aoa_sweep_medium.png (the same figure as fig:aoa-sweep)
-\todo{SA vs SST.}
+%   python3 postprocessing/compare_exp_cfd.py   -> aoa_sweep_medium.png (SA + SST)
+\Cref{fig:sa-sst} adds \openfoam{} \SST{} on the same medium grid with the same numerical settings.
+At $5\degree$ the two models are indistinguishable ($\CL = 0.278$ and 0.280), and both share the
+low-angle offset from the experiment. They separate as the vortices strengthen: at $15\degree$
+\SST{} predicts 3\% less lift than \SA{} and a smaller pitching moment (0.096 against 0.103), and at
+$25\degree$ 8\% less lift ($\CL = 1.243$ against 1.349), 6\% less drag and a much smaller pitching
+moment ($\CM = 0.080$ against 0.139). Against the experiment ($\CL = 1.313$, $\CD = 0.556$,
+$\CM = 0.115$ at $25\degree$) \SST{} is closer in drag but farther in lift, and the two models
+bracket the measured pitching moment: \SA{} over-predicts it by 0.024 and \SST{} under-predicts it by
+0.035, just outside the experimental uncertainty of $\pm0.034$. This is the same split as in the
+\fluent{} results, and \openfoam{} \SST{} lies within 0.032 in $\CL$ and 0.009 in $\CM$ of
+\fluent{} \SST{} at $25\degree$, while the two models differ by 0.106 and 0.059. As for the surface
+pressures (\cref{sec:flow-field}), the turbulence model matters far more than the code at high
+angle of attack: the weaker vortex suction of \SST{} over the strake and inboard wing, ahead of the
+moment reference, lowers both the lift and the nose-up moment.
+\todo{Complete the \SST{} sweep on the medium grid ($-5$, 0, 10, 20 and $30\degree$) and update
+  \cref{fig:sa-sst}.}
 
 \begin{figure}[htbp]
   \centering
-  \placeholder{aoa\_sweep\_medium.png with the SST series, or drop this figure and refer to
-    \cref{fig:aoa-sweep}}
-  % \includegraphics[width=\textwidth]{aoa_sweep_medium.png}
+  \includegraphics[width=\textwidth]{aoa_sweep_medium.png}
   \caption{Turbulence-model sensitivity: \openfoam{} SA and \SST{} on the medium grid, with the
     experiment and the \fluent{} SA and SST results \citep{Giannelis2023}.}
   \label{fig:sa-sst}
@@ -76,16 +109,76 @@
 % Screenshots: ParaView macro postprocessing/paraViewMacros/Cp_contours.py, saved as
 %   postprocessing/figures/contours/Cp_<SA|SST>_<level>_<a05|a15|a25>_<top|bot>.png
 % Missing files show as gray tiles. Color bar: python3 postprocessing/plot_contour_colorbars.py
-\todo{Surface pressure: growth of the leading-edge suction footprint of the wing and chine
-  vortices with $\AoA$; grid sensitivity of the vortex footprint at $25\degree$; SA vs \SST{}.
-  Vortex visualization.}
+\Cref{fig:cp-sa,fig:cp-sst} show the surface pressure on both surfaces at the three angles of
+attack of the grid study. At $5\degree$ the upper surface is close to $C_p = 0$ everywhere, with
+only a weak suction line along the wing leading edges, and the lower surface carries a mild
+overpressure. By $15\degree$ leading-edge separation has formed vortices over the chine, the strake
+and the main wing, and their suction footprints run along most of each leading edge. At
+$25\degree$ the strongest suction has moved inboard, to the strake and the wing-root leading
+edge, while the outboard wing is less loaded: the same development \citet{Giannelis2023} describe
+for their \SA{} solutions (their Figure~13), where the low-pressure regions become localized to
+the inboard leading edge as $\AoA$ increases. The footprints sit in the same places on all three
+grids, so the grid refinement changes their strength, not their topology, consistent with the
+small grid dependence of the integrated loads (\cref{sec:verification}). \SST{} gives the same
+vortex system; its differences from \SA{} are in the strength of the suction, which the sectional
+pressures below resolve better than the contour plots.
+
+% Figure: python3 postprocessing/plot_cp_stations.py   -> cp_stations_medium_a30.png
+% (paper points: python3 postprocessing/extract_paper_fig12.py -> experimentalData/paperCFD_fig12.csv)
+For a quantitative comparison, \cref{fig:cp-stations} cuts the surface at the seven streamwise
+stations of \citet[Figure~12]{Giannelis2023}, $X/L = 0.067$ to 0.667, and plots $C_p$ against the
+span normalized by the local half-width of each cut, $\eta$. The paper does not state the angle of attack
+of its Figure~12, but the text presents it together with the $30\degree$ flow fields of its
+Figure~11; the agreement shown below confirms that it is the $30\degree$ case. The \fluent{}
+points were recovered exactly from the vector graphics of the paper, and the \openfoam{} curves
+are exact cuts of the surface mesh. The \openfoam{} \SA{} solution is on the medium grid at
+iteration 3000; its loads vary by only $\pm0.002$ in $\CL$ over the last 500 iterations, so this
+instantaneous surface is representative.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{cp_stations_medium_a30.png}
+  \caption{Spanwise pressure distributions at $\AoA = 30\degree$ at the streamwise stations of
+    \citet[Figure~12]{Giannelis2023}: \openfoam{} \SA{} on the medium grid (lines) against the
+    \fluent{} \SA{} and \SST{} results on the authors' fine grid (circles). Each station shows the
+    upper surface (suction, upper curve; the $C_p$ axis is inverted) and the lower surface; span is normalized by the local
+    half-width of the cut. The key (bottom right) marks the stations on the planform.}
+  \label{fig:cp-stations}
+\end{figure}
+
+\openfoam{} \SA{} reproduces the \fluent{} \SA{} distributions closely at every station, on the
+upper and the lower surface. On the forebody ($X/L = 0.067$ and 0.167) the two \fluent{} models are
+indistinguishable and \openfoam{} follows both, with a slightly deeper chine suction peak at
+$X/L = 0.067$ ($C_p \approx -2.1$ against $-1.7$). From the strake leading edge ($X/L = 0.267$)
+onwards the two \fluent{} models separate, and \openfoam{} \SA{} stays with \fluent{} \SA{}: it
+captures the strake-vortex peak at $X/L = 0.367$ ($-2.8$ near $\eta = 0.85$, against $-2.7$), and
+at $X/L = 0.467$, between the strake and the main wing leading edge, the double suction peak of the
+strake and wing vortices, with $C_p \approx -3.5$ at $\eta \approx 0.6$ and $-3.7$ near the tip
+against $-3.1$ and $-3.7$ for \fluent{} \SA{}. \fluent{} \SST{} reaches only $-1.7$ and $-2.1$ there.
+Farther aft, at $X/L = 0.567$ and 0.667, \openfoam{} \SA{} matches the inboard peak at
+$\eta \approx 0.33$ and the mild suction across the mid-span that \citet{Giannelis2023} note as a
+feature of the \SA{} results, absent from \SST{}. The largest local differences from \fluent{} \SA{}
+are inboard of the vortex peaks at $X/L = 0.367$ and 0.467, where \openfoam{} predicts somewhat more
+suction.
+
+The agreement is notable given the differences between the two solutions: \openfoam{} uses the
+standard \SA{} model with wall functions at a mean $\yplus$ of about 10 on a $2.5 \times 10^{6}$-cell
+grid, while \fluent{} uses the strain/vorticity-based \SA{} variant with a wall-resolved grid at
+$\yplus < 1$. The difference between the two codes running \SA{} is much smaller than the
+difference between \SA{} and \SST{} in the same code. The vortex-dominated surface pressure at
+high incidence is therefore set mainly by the turbulence model, through the eddy viscosity it
+produces in the separated shear layers and vortex cores, rather than by the near-wall treatment or
+the grid. The stronger strake and inboard-wing suction of \SA{} also accounts for its higher lift
+and nose-up pitching moment at high angle of attack (\cref{sec:results-sst}).
+\todo{Add \openfoam{} \SST{} once the medium-grid $30\degree$ case has run.}
 
 \begin{figure}[p]
   \centering
   \contourgrid{Cp}{SA}
   \caption{Surface pressure coefficient on the upper (left of each pair) and lower (right, viewed
     from below) surfaces, \openfoam{} \SA{}. Rows: angle of attack; columns: grid. Contour lines
-    every 0.25; values below $-3$ are shown at the end color.}
+    every 0.25; color range $-3 \le C_p \le 1$ as in \citet{Giannelis2023}, with white at
+    $C_p = 0$.}
   \label{fig:cp-sa}
 \end{figure}
 

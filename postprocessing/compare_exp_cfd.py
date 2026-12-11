@@ -263,7 +263,7 @@ def main():
         sub = SEP.join(["SSAM-Gen5", " and ".join(MODEL_NAMES.get(m, m) for m in models), r"Re $\approx$ 3$\times$10$^5$",
                         f"Mean of last {args.avg} iterations", "Experiment and Fluent: Giannelis et al. (2023)"])
         fig.tight_layout(rect=(0, 0, 1, header(fig, "Aerodynamic Coefficients Through the AoA Range", sub)))
-        fig.savefig(args.plot, dpi=150)
+        fig.savefig(args.plot, dpi=150, bbox_inches="tight", pad_inches=0.15)  # long legend labels stay inside
         print(f"plot: {args.plot}")
 
 

@@ -34,3 +34,32 @@ value; at $25\degree$ the runs were continued from 2000 to 3000 iterations
     The runs were continued from 2000 to 3000 iterations.}
   \label{fig:conv-a25}
 \end{figure}
+
+% SST: postprocessing/plot_openfoam_convergence.py --grids <AoA> --model SST
+% (while the fine grid is still running: add --levels coarse medium)
+\Cref{fig:conv-sst-a05,fig:conv-sst-a15,fig:conv-sst-a25} show the same histories for the \SST{}
+grid study. \todo{Describe the SST histories (limit cycles, the step in the medium-grid run at
+  $25\degree$ near iteration 1800); add the fine grid once it has finished and update the captions.}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{convergence_grids_kOmegaSST_a05.png}
+  \caption{Convergence of the \SST{} grid study at $\AoA = 5\degree$: initial residuals (top) and
+    $\CL$, $\CD$ and $\CM$ on the coarse and medium grids.}
+  \label{fig:conv-sst-a05}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{convergence_grids_kOmegaSST_a15.png}
+  \caption{Convergence of the \SST{} grid study at $\AoA = 15\degree$, as in \cref{fig:conv-sst-a05}.}
+  \label{fig:conv-sst-a15}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{convergence_grids_kOmegaSST_a25.png}
+  \caption{Convergence of the \SST{} grid study at $\AoA = 25\degree$, as in \cref{fig:conv-sst-a05}
+    (3000 iterations).}
+  \label{fig:conv-sst-a25}
+\end{figure}

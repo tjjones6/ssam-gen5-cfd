@@ -133,13 +133,15 @@ full options. Names used below:
 | | `postprocessing/compare_grids_paper.py` | coarse/medium/fine vs Fluent (same model) and experiment; `--model SST` | `figures/aoaSweep/grids_vs_paper_*.png` |
 | | `postprocessing/surface_breakdown.py` | CM, y+ and layer coverage per surface region | terminal |
 | 6 Validation | `postprocessing/extract_paper_cfd.py` | the paper's Fluent results from its Figure 10 (once) | `experimentalData/paperCFD_fig10.csv` |
+| | `postprocessing/extract_paper_fig12.py` | the paper's Fluent spanwise Cp at seven X/L stations from its Figure 12 (30° by context; once) | `experimentalData/paperCFD_fig12.csv` |
 | | `postprocessing/compare_exp_cfd.py` | AoA sweep vs experiment and Fluent | `figures/aoaSweep/`, CSV |
 | 7 scFLOW | `openfoam/scripts/foam_to_cgns.py` | OpenFOAM mesh → CGNS | `simulations/grids/snappyToCgns<Level>/` |
 | 8 Figures | `postprocessing/make_render_stl.py` | fine STEP tessellation for rendering (once) | `geometry/aircraft_render.stl` |
 | | `postprocessing/blender_geometry.py` | **Windows** Blender renders, third-angle views at one scale | `figures/blenderRenders/` |
 | | `postprocessing/make_geometry_figure.py` | legacy: ParaView screenshots → same-scale panels | `figures/miscellaneous/geometry_panel_*.png` |
-| | ParaView macros `Cp_contours.py`, `cpToYplus_contours.py` | upper/lower surface Cp and y+ screenshots, saved by hand as `<Cp\|yplus>_<SA\|SST>_<level>_<a05\|a15\|a25>_<top\|bot>.png`; the report's 3×3 grids pick them up, with grey tiles for files not there yet | `figures/contours/` |
+| | ParaView macros `Cp_contours.py`, `cpToYplus_contours.py` | upper/lower surface Cp and y+ screenshots, saved by hand in `<SA\|SST>/<cp\|yplus>/` as `<Cp\|yplus>_<SA\|SST>_<level>_<a05\|a15\|a25>_<top\|bot>.png`; the report's 3×3 grids pick them up, with grey tiles for files not there yet | `figures/contours/` |
 | | `postprocessing/plot_contour_colorbars.py` | shared Cp and y+ colour bars for those grids (match the ParaView ranges: Cp −3 to 1, y+ 0 to 30 with red above) | `figures/contours/colorbar_*.pdf` |
+| | `postprocessing/plot_cp_stations.py` | spanwise Cp at X/L = 0.067–0.667 at 30°, OpenFOAM SA/SST vs the paper's Fig. 12 (`--grid`, default medium), cut straight from `postProcessing/surfaces/<time>/aircraft.vtp`; paper points from `experimentalData/paperCFD_fig12.csv` | `figures/cpStreamwiseStations/cp_stations_<grid>_a30.png` |
 | | `postprocessing/plot_style.py` | shared figure style (imported, not run) | – |
 | 9 Report | `report/` + `latexmk` | build the LaTeX report | `report/build/main.pdf` |
 | Archive | `openfoam/scripts/paper_grid/` | Phase A: the paper's Pointwise grids → OpenFOAM (diverged) | `simulations/grids/pointwise<Level>/` |
