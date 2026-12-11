@@ -138,6 +138,8 @@ full options. Names used below:
 | 7 scFLOW | `openfoam/scripts/foam_to_cgns.py` | OpenFOAM mesh → CGNS | `simulations/grids/snappyToCgns<Level>/` |
 | 8 Figures | `postprocessing/make_render_stl.py` | fine STEP tessellation for rendering (once) | `geometry/aircraft_render.stl` |
 | | `postprocessing/blender_geometry.py` | **Windows** Blender renders, third-angle views at one scale | `figures/blenderRenders/` |
+| | `postprocessing/export_web_glb.py` | **Windows** Blender: aircraft + Q* isosurface as one compressed `.glb` for the webpage 3D viewer | `website/*.glb` |
+| | `postprocessing/make_web_sweep.py` | interactive CL/CD/CM sweep (Plotly) for the webpage; see `website/README.md` | `website/sweep.html` |
 | | `postprocessing/make_geometry_figure.py` | legacy: ParaView screenshots → same-scale panels | `figures/miscellaneous/geometry_panel_*.png` |
 | | ParaView macros `Cp_contours.py`, `cpToYplus_contours.py` | upper/lower surface Cp and y+ screenshots, saved by hand in `<SA\|SST>/<cp\|yplus>/` as `<Cp\|yplus>_<SA\|SST>_<level>_<a05\|a15\|a25>_<top\|bot>.png`; the report's 3×3 grids pick them up, with grey tiles for files not there yet | `figures/contours/` |
 | | `postprocessing/plot_contour_colorbars.py` | shared Cp and y+ colour bars for those grids (match the ParaView ranges: Cp −3 to 1, y+ 0 to 30 with red above) | `figures/contours/colorbar_*.pdf` |

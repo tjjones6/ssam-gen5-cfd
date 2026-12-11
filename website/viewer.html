@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!--
+  Interactive 3D view of the SSAM-Gen5 vortex system, for Google Sites (Insert > Embed > Embed code:
+  paste this whole file). The model comes from postprocessing/export_web_glb.py.
+
+  MODEL below must be a public URL. After committing website/qiso_SA_medium_a25_q50.glb, use
+  jsDelivr pinned to that commit (so later renames in the repo cannot break the page):
+      https://cdn.jsdelivr.net/gh/tjjones6/ssam-gen5-cfd@<commit-hash>/website/qiso_SA_medium_a25_q50.glb
+  For local testing (python3 -m http.server in website/), the relative path works.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSAM-Gen5 vortex system, 3D</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+  :root { --ink: #1f1f1f; --ink2: #6b6b6b; --line: #e4e4e4; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+  .wrap { position: relative; height: 100%; min-height: 420px; }
+  model-viewer { width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #eef1f5 100%); --poster-color: transparent; }
+  .title { position: absolute; top: 12px; left: 16px; pointer-events: none; }
+  .title b { display: block; font-size: 15px; }
+  .title span { font-size: 12.5px; color: var(--ink2); }
+  .legend { position: absolute; bottom: 14px; left: 16px; font-size: 12px; color: var(--ink2); pointer-events: none; }
+  .bar { width: 190px; height: 10px; border-radius: 2px; margin: 4px 0 2px;
+         background: linear-gradient(90deg, #2759b3 0%, #7cb3ed 25%, #f9f9f9 50%, #f3aa89 75%, #c4273f 100%);
+         box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .ticks { display: flex; justify-content: space-between; width: 190px; color: var(--ink); }
+  .hint { position: absolute; bottom: 14px; right: 16px; font-size: 12px; color: var(--ink2); pointer-events: none; }
+  .controls { position: absolute; top: 12px; right: 16px; display: flex; gap: 6px; }
+  .controls button { font: inherit; font-size: 12px; padding: 5px 10px; border: 1px solid #cfd4da; border-radius: 6px;
+                     background: rgba(255,255,255,.9); color: var(--ink); cursor: pointer; }
+  .controls button:hover { border-color: #8a939c; }
+  .controls button[aria-pressed="true"] { background: #1f1f1f; color: #fff; border-color: #1f1f1f; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <model-viewer id="mv"
+    src="qiso_SA_medium_a25_q50.glb"
+    alt="SSAM-Gen5 fighter model with Q-criterion vortex isosurfaces colored by velocity magnitude"
+    camera-controls touch-action="pan-y" interaction-prompt="none"
+    camera-orbit="-50deg 62deg 80%" min-camera-orbit="auto auto 0.3m" field-of-view="24deg"
+    auto-rotate auto-rotate-delay="2500" rotation-per-second="12deg"
+    environment-image="neutral" exposure="0.95" shadow-intensity="0.6" shadow-softness="0.9"
+    tone-mapping="neutral">
+  </model-viewer>
+
+  <div class="title">
+    <b>SSAM-Gen5 vortex system, &alpha; = 25&deg;</b>
+    <span>OpenFOAM Spalart&ndash;Allmaras, medium grid &middot; isosurface Q* = 50</span>
+  </div>
+  <div class="controls">
+    <button id="spin" aria-pressed="true" title="Toggle auto-rotation">Rotate</button>
+    <button id="reset" title="Back to the starting view">Reset view</button>
+  </div>
+  <div class="legend">
+    Vortex color: |U| / U<sub>&infin;</sub>
+    <div class="bar"></div>
+    <div class="ticks"><span>0</span><span>1</span><span>2</span></div>
+  </div>
+  <div class="hint">Drag to rotate &middot; scroll or pinch to zoom</div>
+</div>
+<script>
+  const mv = document.getElementById("mv");
+  const spin = document.getElementById("spin");
+  spin.addEventListener("click", () => {
+    mv.autoRotate = !mv.autoRotate;
+    spin.setAttribute("aria-pressed", mv.autoRotate);
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    mv.cameraOrbit = "-50deg 62deg 80%";
+    mv.cameraTarget = "auto auto auto";
+    mv.fieldOfView = "24deg";
+  });
+</script>
+</body>
+</html>
