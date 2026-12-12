@@ -11,6 +11,70 @@
 % (transition at Re ~ 3e5?); RANS limits past the pitch break; what DDES changes.
 \todo{Model effects.}
 
+\subsection{Center of Pressure and Pitch Stability}
+\label{sec:cop}
+% Figure: python3 postprocessing/plot_center_of_pressure.py  -> aoaSweep/center_of_pressure_medium.png
+The pitching moment is easier to interpret through the point where the aerodynamic load acts.
+With the normal force $C_N = \CL\cos\AoA + \CD\sin\AoA$ and $\CM$ about the center of gravity,
+the center of pressure lies at
+\begin{equation}
+  x_{cp} = x_\mathrm{CoG} - \frac{\CM\,l_\mathrm{ref}}{C_N},
+  \label{eq:xcp}
+\end{equation}
+neglecting the moment of the axial force about the CoG. Its position is shown in \cref{fig:cop}.
+In the experiment the center of pressure lies ahead of the CoG at every positive angle, which is why
+$\CM$ is nose-up throughout. It moves aft by $16\unit{mm}$ ($0.07\,l_\mathrm{ref}$) between $5\degree$
+and $30\degree$, from $x = 0.407$ to $0.423\unit{m}$. It moves fastest between $11\degree$ and $16\degree$ (7\,mm),
+around the plateau in the experimental $\CM$.
+
+Because $x_{cp}$ changes with angle and is undefined as $C_N \to 0$, stability is judged instead by
+the neutral point. Over the linear range ($\AoA \le 10\degree$) the moment follows
+$\CM = C_{M0} + (\mathrm{d}\CM/\mathrm{d}C_N)\,C_N$, and the neutral point is
+$x_{np} = x_\mathrm{CoG} - l_\mathrm{ref}\,\mathrm{d}\CM/\mathrm{d}C_N$. A least-squares fit puts the
+experimental neutral point at $x = 0.420\unit{m}$, $19\unit{mm}$ ahead of the CoG. This corresponds to a
+static margin of $-8\%$ of the mean aerodynamic chord: about the estimated CoG the model is
+statically unstable in pitch, as is usual for fighters designed with relaxed static stability.
+The sign of the margin, however, is only as reliable as the CoG estimate used as the moment
+center.
+
+The same decomposition separates the low-angle $\CM$ discrepancy (\cref{sec:results-sa}) into two
+parts that partly cancel. First, the experiment has a nose-up moment at zero lift,
+$C_{M0} = +0.018$, which every computation lacks: $C_{M0} = -0.001$ for \openfoam{} \SA{}, and $-0.002$
+and $+0.000$ for \fluent{} \SA{} and \SST{}. This moment pulls the experimental center of pressure
+forward as the lift falls (\cref{eq:xcp} gives $x_{cp} = x_{np} - C_{M0}l_\mathrm{ref}/C_N$), and it is the
+origin of the steep forward shift below $6\degree$ in \cref{fig:cop}. Second, the computed neutral
+points lie 5--9\,mm ahead of the experimental one ($x = 0.413$, $0.415$ and $0.410\unit{m}$), so the
+computed moment grows faster with lift and the gap closes as the angle increases. Both codes and
+both models agree with one another here, so neither part is a numerical artifact of this
+study. A moment that is present at zero lift and does not scale with the lift points to an
+influence that is fixed with angle of attack, such as model-support interference or a small
+difference between the model and its CAD geometry. Transition, which \citet{Giannelis2023} suggest
+for the low-angle offset, would act mainly through the lift-dependent part. The present data
+cannot separate these causes.
+
+At high angles the models differ in how far the load moves aft. \fluent{} \SST{} follows the
+experimental aft shift between $10\degree$ and $20\degree$ to within $5\unit{mm}$. \SA{} in both codes
+keeps the center of pressure almost fixed: it moves only 6\,mm over the whole range, and from
+$15\degree$ upwards it stays at $x = 0.414$--$0.419\unit{m}$, 1--5\,mm ahead of the experiment. This is
+the nose-up $\CM$ excess of \cref{sec:results-sa}.
+\openfoam{} \SST{} on the medium grid moves aft too far, to $0.425\unit{m}$ at $25\degree$, $5\unit{mm}$
+behind the experiment, which is its $\CM$ deficit of 0.035. These distances are small: $5\unit{mm}$ is
+less than 1\% of the body length, yet it accounts for the whole $\CM$ error at $25\degree$. $\CM$ is
+the most difficult coefficient to predict because it depends on where the load acts as well as on
+how large it is, and the vortex flow at high angles moves that point by more than this.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{center_of_pressure_medium.png}
+  \caption{Center of pressure $x_{cp}$ (\cref{eq:xcp}) against angle of attack for the experiment,
+    \openfoam{} \SA{} and \SST{} on the medium grid, and the \fluent{} results of
+    \citet{Giannelis2023}. Angles with $C_N < 0.15$ are omitted. The error bars carry the
+    experimental $\CM$ uncertainty, $l_\mathrm{ref}\,\Delta\CM/C_N$. The dashed line is the CoG (moment
+    center) and the dotted line is the experimental neutral point, from a fit over
+    $\AoA \le 10\degree$.}
+  \label{fig:cop}
+\end{figure}
+
 \subsection{Comparison With the Experiment}
 % High-AoA CM above the experiment: mesh, turbulence model, wind-tunnel blockage (~10% at high
 % AoA \citep{Barlow1999}), moment-center sensitivity; code-to-code differences.

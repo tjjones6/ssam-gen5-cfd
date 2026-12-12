@@ -135,6 +135,7 @@ full options. Names used below:
 | 6 Validation | `postprocessing/extract_paper_cfd.py` | the paper's Fluent results from its Figure 10 (once) | `experimentalData/paperCFD_fig10.csv` |
 | | `postprocessing/extract_paper_fig12.py` | the paper's Fluent spanwise Cp at seven X/L stations from its Figure 12 (30° by context; once) | `experimentalData/paperCFD_fig12.csv` |
 | | `postprocessing/compare_exp_cfd.py` | AoA sweep vs experiment and Fluent | `figures/aoaSweep/`, CSV |
+| | `postprocessing/plot_center_of_pressure.py` | center of pressure x_cp = x_CoG − CM c̄ / CN against AoA, and the neutral point / static margin / CM0 from a fit over α ≤ 10°; experiment, Fluent and OpenFOAM (`--level`, default medium) | `figures/aoaSweep/center_of_pressure_<level>.png` |
 | 7 scFLOW | `openfoam/scripts/foam_to_cgns.py` | OpenFOAM mesh → CGNS | `simulations/grids/snappyToCgns<Level>/` |
 | 8 Figures | `postprocessing/make_render_stl.py` | fine STEP tessellation for rendering (once) | `geometry/aircraft_render.stl` |
 | | `postprocessing/blender_geometry.py` | **Windows** Blender renders, third-angle views at one scale | `figures/blenderRenders/` |

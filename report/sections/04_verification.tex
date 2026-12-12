@@ -167,7 +167,7 @@ turbulent assumption at this Reynolds number, and it is discussed in \cref{sec:r
 % SST grid family: python3 postprocessing/compare_grids_paper.py --model SST
 % (grid_convergence.py --model SST needs the fine grid; until then coarse and medium only)
 \Cref{fig:grids-vs-paper-sst} repeats the comparison for \SST{} against the \fluent{} \SST{}
-solution, on the coarse and medium grids. The two grids agree to within 0.010 in $\CL$, 0.005 in
+solution. On the coarse and medium grids the two agree to within 0.010 in $\CL$, 0.005 in
 $\CD$ and 0.007 in $\CM$ at all three angles, comparable to the coarse--medium differences for \SA{}.
 The fine grid has so far completed at $5\degree$, where it gives $\CL = 0.2805$, $\CD = 0.0472$ and
 $\CM = 0.0308$, between the coarse and medium values in $\CL$ and $\CM$ (0.2846/0.2775 and
@@ -179,12 +179,30 @@ uncertainty. At $5\degree$ \SST{} shares the low-angle offset of \SA{}: all grid
 below the experiment in $\CL$ and 0.010--0.014 below in $\CM$. At $25\degree$ both grids lie
 0.03--0.04 above \fluent{} \SST{} in $\CL$ and 0.008--0.011 below it in $\CM$, and 0.035--0.037 below
 the experiment in $\CM$, at the edge of its uncertainty (\cref{sec:results-sst}).
-\todo{Add the fine grid at 15 and $25\degree$ and the \SST{} GCI once those runs are done.}
+
+At $15\degree$ the fine grid gives $\CL = 0.8705$, $\CD = 0.2428$ and $\CM = 0.1019$, against
+0.8933/0.8835, 0.2505/0.2474 and 0.0890/0.0956 on the coarse and medium grids. All three
+coefficients change monotonically, but $\CL$ and $\CD$ change more between the medium and fine
+grids ($-0.0130$ and $-0.0045$) than between the coarse and medium grids ($-0.0098$ and
+$-0.0031$), so the solution is not yet in the asymptotic range and no order can be extracted. In
+$\CM$ the two changes are almost equal ($+0.0066$ and $+0.0063$), which gives an observed order of
+0.13 and a GCI far above 100\%, so this is not a meaningful bound either. The
+fine-grid history is steadier than the coarser ones (\cref{fig:conv-sst-a15}): the half-range of
+the force coefficients over the averaging window is 2.5--5 times smaller, and the change in each
+coefficient between grids is 11--17 times the iterative noise, so the trend is a resolution effect
+and not noise. Refinement moves $\CL$ and $\CD$ toward \fluent{} \SST{} (0.8578 and 0.2402); the
+fine grid lies within 0.013 and 0.003 of it, against within 0.035 and 0.010 on the coarse grid.
+The fine-grid $\CD$ is also the closest to the experiment. $\CM$ moves the other way, away from
+both \fluent{} (0.0872) and the experiment (0.0892), to 0.013 above the experiment, which is still
+inside its uncertainty ($\pm 0.017$) at this angle. Across the grid family the spread at
+$15\degree$ is 2.6\% in $\CL$, 3.1\% in $\CD$ and 12.6\% in $\CM$, similar to $5\degree$.
+\todo{Add the fine grid at $25\degree$ (running) and update the \SST{} discussion.}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{grids_vs_paper_kOmegaSST.png}
-  \caption{\openfoam{} \SST{} on the coarse and medium grids against the experiment and the
+  \caption{\openfoam{} \SST{} on the coarse and medium grids, and the fine grid at 5 and
+    $15\degree$, against the experiment and the
     \fluent{} \SST{} results of \citet{Giannelis2023}; layout as in \cref{fig:grids-vs-paper}.}
   \label{fig:grids-vs-paper-sst}
 \end{figure}
@@ -249,6 +267,7 @@ on the vortex-dominated flow, whose separation is fixed by the sharp leading edg
            &        & $15\degree$ &  9.1 &  86 &  5.9 & 93.5 & 0.6 \\
            &        & $25\degree$ &  9.3 &  81 & 12.9 & 86.3 & 0.8 \\
            & Fine   & $5\degree$  &  6.1 &  84 & 43.6 & 56.1 & 0.3 \\
+           &        & $15\degree$ &  6.7 &  83 & 32.4 & 67.2 & 0.4 \\
     \bottomrule
   \end{tabular}
 \end{table}
