@@ -3,9 +3,9 @@
   Interactive 3D view of the SSAM-Gen5 vortex system, for Google Sites (Insert > Embed > Embed code:
   paste this whole file). The model comes from postprocessing/export_web_glb.py.
 
-  MODEL below must be a public URL. After committing website/qiso_SA_medium_a25_q50.glb, use
+  MODEL below must be a public URL. After committing website/qiso_SA_medium_a25_q10.glb, use
   jsDelivr pinned to that commit (so later renames in the repo cannot break the page):
-      https://cdn.jsdelivr.net/gh/tjjones6/ssam-gen5-cfd@<commit-hash>/website/qiso_SA_medium_a25_q50.glb
+      https://cdn.jsdelivr.net/gh/tjjones6/ssam-gen5-cfd@<commit-hash>/website/qiso_SA_medium_a25_q10.glb
   For local testing (python3 -m http.server in website/), the relative path works.
 -->
 <html lang="en">
@@ -38,7 +38,7 @@
 <body>
 <div class="wrap">
   <model-viewer id="mv"
-    src="qiso_SA_medium_a25_q50.glb"
+    src="https://cdn.jsdelivr.net/gh/tjjones6/ssam-gen5-cfd@main/website/qiso_SA_medium_a25_q10.glb"
     alt="SSAM-Gen5 fighter model with Q-criterion vortex isosurfaces colored by velocity magnitude"
     camera-controls touch-action="pan-y" interaction-prompt="none"
     camera-orbit="-50deg 62deg 80%" min-camera-orbit="auto auto 0.3m" field-of-view="24deg"
@@ -49,7 +49,7 @@
 
   <div class="title">
     <b>SSAM-Gen5 vortex system, &alpha; = 25&deg;</b>
-    <span>OpenFOAM Spalart&ndash;Allmaras, medium grid &middot; isosurface Q* = 50</span>
+    <span>OpenFOAM Spalart&ndash;Allmaras, medium grid &middot; isosurface Q* = 10</span>
   </div>
   <div class="controls">
     <button id="spin" aria-pressed="true" title="Toggle auto-rotation">Rotate</button>
