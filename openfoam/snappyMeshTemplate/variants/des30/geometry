@@ -1,0 +1,14 @@
+// Variant "des30" (make_mesh.sh mediumDes30): DDES mesh for AoA 30 deg, refined where the steady RANS
+// solution has its vortices. Included into the geometry block of system/snappyHexMeshDict as
+// system/variantGeometry; make_mesh.sh copies the *.stl files of the variant to constant/triSurface.
+//
+// vortexL8.stl, vortexL7.stl: closed surfaces around the region Q* >= 1 of SA, medium grid, 30 deg
+//   (simulations/cases/spalartAllmaras/openfoamMedium/a30, iteration 3000), grown by 10 and 30 mm.
+//   Regenerate with:
+//     pvbatch postprocessing/export_vortex_region.py medium 30        (settings in vortexRegion.json)
+// wake30: cylinder along the 30 deg freestream, from the wing trailing edge 1.2 m downstream
+//   (the mesh does not rotate with AoA, so the wake rises at tan 30 deg = 0.58 m per metre aft and
+//   leaves the template's nearBody box, top z = 0.25 m, at about x = 1.0 m).
+vortexL8.stl { type triSurfaceMesh; name vortexL8; }
+vortexL7.stl { type triSurfaceMesh; name vortexL7; }
+wake30 { type searchableCylinder; point1 (0.55 0 0.0); point2 (1.589 0 0.600); radius 0.25; }

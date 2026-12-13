@@ -349,3 +349,50 @@ level-9 surface from the previous level), each checked with `layer_coverage.py` 
 The earlier cases (built with the old layer settings) are kept under the `*V1` names for
 comparison; results in `results/` from them are superseded once the new study is done.
 
+
+## 2026-12-12: DDES mesh refined around the RANS vortex region (variant des30)
+
+**Decision.** The DDES mesh at 30° is the medium grid plus static refinement where the steady SA
+solution (medium, 30°) has its vortices: level 8 (2.2 mm) inside the region Q* ≥ 1 grown by 10 mm,
+level 7 (4.4 mm) within 30 mm, and level 6 (8.8 mm) in a cylinder along the 30° wake
+(`make_mesh.sh mediumDes30`). Estimated +2M cells (~4.5M total). This reopens the DDES work
+shelved on 2026-12-03.
+
+**Why not AMR (dynamicRefineFvMesh) for the production run:** no load balancing in v2312, so the
+refined cells pile onto one or two processors; mapping on every refine/unrefine adds continuity
+errors inside the averaging window; and hexRef8 may not accept the layered snappy mesh. AMR is kept
+as a possible side study (coarse grid, short run) to check where it puts cells against this region.
+
+**Why a grown region, not the Q isosurface:** refinement by distance from the isosurface leaves the
+core of any vortex tube wider than the band coarse. The region is sampled on a 5 mm grid, mirrored
+about y = 0 so its surface closes outside the domain, grown with a Euclidean distance map and
+contoured to closed STLs (`postprocessing/export_vortex_region.py`, pvbatch). The padding allows for
+the vortices sitting elsewhere in DDES than in RANS. Two checks before running DDES: √k/ω from the
+SST 30° solution against the cell size in the region, and `layer_coverage.py`. A steady SA run on
+the same mesh separates the mesh effect from the model effect.
+
+**Pitfall:** contouring the distance map at a whole number of grid spacings puts grid points exactly
+on the contour and gives zero-area triangles; surfaceCheck then reports the surface open. The
+contour value is offset by 0.013 spacings.
+
+## 2026-12-13: SA-DDES case template (openfoamTemplatesSADDES)
+
+`make_case.sh mediumDes30 SADDES 30` builds the case. Settings, rebuilt from the 2026-12-01
+exploration and the v2312 sources and tutorials:
+- **Model:** `SpalartAllmarasDDES` with `delta maxDeltaxyz` (deltaCoeff 2), the Δ = max(dx, dy, dz) of
+  Spalart et al. (2006). `DeltaOmegaTilde` (Shur et al. 2015, shorter grey area in free shear
+  layers) is the alternative noted in `constant/turbulenceProperties`.
+- **Schemes:** backward in time; LUST for momentum (as the v2312 SA-DDES tutorial vortexShed);
+  limitedLinear for nuTilda; the same limited non-orthogonal corrections as the RANS cases.
+- **PIMPLE:** 2 outer and 2 pressure correctors, as the near-wall cells run at Co up to ~3. If the
+  benchmark shows Co < 1 almost everywhere, 1 outer corrector halves the cost per step.
+- **Time step:** adjustable, maxCo 3 and maxDeltaT 5e-5 s (Co ~ 1 in the 2.2 mm vortex-region cells
+  at |U| ~ 2 U∞).
+- **Windows:** start from the steady SA solution on the same mesh (`Allrun.pre` copies U, p, nuTilda,
+  nut, after checking the mesh is identical), 0.1 s washout (~2.7 flow-throughs of 0.0375 s), then
+  0.2 s averaging (~5.3), so endTime 0.3 s; `fieldAverage` (U, p with prime2Mean; nut) from 0.1 s,
+  forces every step, mean-field VTK surfaces (CpMean, UMean, UPrime2Mean) at write times.
+- **Processes:** 4 by default. `benchmark_ddes.sh <case> 4 8` times 40 fixed steps (dt 2e-5) for each
+  count on the real case; use 8 only if clearly faster, since simpleFoam on this laptop did not gain
+  beyond 4 (2026-12-04: memory bandwidth). Freeing disk space on C: does not change this (RAM and the
+  12 GB WSL limit are unchanged).

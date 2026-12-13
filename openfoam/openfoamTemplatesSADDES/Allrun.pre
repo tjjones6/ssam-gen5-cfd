@@ -1,0 +1,36 @@
+#!/bin/bash
+# Initial fields for the DDES run: the converged steady SA solution on the same mesh.
+#
+#   ./Allrun.pre                    source: ../../../spalartAllmaras/<same grid folder>/<same AoA>
+#   INIT_CASE=/path/to/case ./Allrun.pre
+#
+# Copies U, p, nuTilda and nut of the source's latest time into 0/ (reconstructing that time in
+# the source first if it is still decomposed). The mesh must be the same (make_case.sh
+# mediumDes30 SA 30 3000 builds the source). Without a source the run starts from the
+# freestream, which needs a much longer washout.
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+
+restore0Dir
+grid=$(basename "$(dirname "$PWD")")
+src=${INIT_CASE:-$PWD/../../../spalartAllmaras/$grid/$(basename "$PWD")}
+if [[ ! -d $src ]]; then
+    echo "WARNING: no RANS source at $src; starting from the freestream"
+    exit 0
+fi
+src=$(cd "$src" && pwd)
+cmp -s "$src/constant/polyMesh/owner" constant/polyMesh/owner \
+    || { echo "ERROR: $src is on a different mesh (constant/polyMesh/owner differs)"; exit 1; }
+latest() { ls -d "$1"/[0-9]* 2>/dev/null | xargs -rn1 basename | grep -E '^[0-9.e+-]+$' | sort -g | tail -1; }
+t=$(latest "$src")
+tp=$(latest "$src/processor0")
+if [[ -n $tp && ( -z $t || $(echo "$tp > $t" | bc -l) == 1 ) ]]; then
+    echo "reconstructing time $tp in $src"
+    reconstructPar -case "$src" -latestTime > log.reconstructPar.init 2>&1 || { echo "reconstructPar failed"; exit 1; }
+    t=$tp
+fi
+[[ -n $t && $t != 0 ]] || { echo "ERROR: no solution in $src"; exit 1; }
+for f in U p nuTilda nut; do
+    cp "$src/$t/$f" 0/$f
+done
+echo "initial fields: $src, time $t" | tee log.init

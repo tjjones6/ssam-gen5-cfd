@@ -1,0 +1,74 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 SA-DDES template (OpenFOAM v2312, pimpleFoam). See docs/decisions.md, 2026-12-13.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "caseParams"
+
+application     pimpleFoam;
+
+startFrom       latestTime;     // restart-safe
+startTime       0;
+stopAt          endTime;
+endTime         #eval{ $washout + $average };
+
+// Time step: set by the ~1 mm surface cells of the RANS boundary layer, not by the LES
+// region. maxCo 3 keeps the 2.2 mm vortex-region cells (|U| up to ~2 Uinf) near Co 0.5;
+// maxDeltaT caps the step there at Co ~ 1. Check the Courant log after the first steps.
+deltaT          1e-5;
+adjustTimeStep  yes;
+maxCo           3;
+maxDeltaT       5e-5;
+
+writeControl    adjustableRunTime;
+writeInterval   0.01;           // ~4 per flow-through, for restarts and snapshots
+purgeWrite      3;              // keep the last 3 instantaneous fields (~0.5 GB each)
+
+writeFormat     binary;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable true;
+
+functions
+{
+    #include "forceCoeffs"      // every time step: mean and RMS from postProcessing/
+    #include "averaging"        // time-averaged fields after the washout
+    #include "postFields"       // derived fields and VTK surfaces at write times
+
+    residuals
+    {
+        type            solverInfo;
+        libs            (utilityFunctionObjects);
+        fields          (U p nuTilda);
+        writeControl    timeStep;
+        writeInterval   1;
+    }
+
+    courant
+    {
+        type            CourantNo;
+        libs            (fieldFunctionObjects);
+        executeControl  timeStep;
+        writeControl    writeTime;
+    }
+
+    yPlus
+    {
+        type            yPlus;
+        libs            (fieldFunctionObjects);
+        patches         (aircraft);
+        writeControl    writeTime;
+    }
+}
+
+// ************************************************************************* //

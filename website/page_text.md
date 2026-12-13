@@ -56,9 +56,9 @@ The result is 0.95, 2.48 and 5.99 million cells. Checking the grids turned up a 
 first version, up to 12% of the wall had no prism layers, and those gaps shifted the pitching
 moment by more than the grid refinement itself did. After tuning the layer-addition settings,
 the unlayered area is down to 0.7–4.5%, almost all of it a thin strip along sharp edges. I then
-ran both turbulence models at 5°, 15° and 25° on all three grids (the last k–ω SST case is still
-running). With Spalart–Allmaras, the medium grid is within half the experimental uncertainty of
-the fine grid at 40% of the cost, so the medium grid is used for the full angle-of-attack sweeps.
+ran both turbulence models at 5°, 15° and 25° on all three grids. For both models, the medium grid
+is within half the experimental uncertainty of the fine grid at 40% of the cost, so the medium
+grid is used for the full angle-of-attack sweeps.
 
 ## Method
 

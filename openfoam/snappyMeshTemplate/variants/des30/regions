@@ -1,0 +1,8 @@
+// Variant "des30": included into refinementRegions of system/snappyHexMeshDict as system/variantRegions.
+// On medium (baseCell 0.5625 m): level 8 = 2.2 mm inside vortexL8 (vortex region + 10 mm),
+// level 7 = 4.4 mm inside vortexL7 (+ 30 mm), level 6 = 8.8 mm in the wake cylinder. The surface
+// mesh and prism layers are those of medium. Estimate (vortexRegion.json): ~2M cells added to the
+// 2.48M of medium.
+vortexL8 { mode inside; levels ((1e15 8)); }
+vortexL7 { mode inside; levels ((1e15 7)); }
+wake30   { mode inside; levels ((1e15 6)); }

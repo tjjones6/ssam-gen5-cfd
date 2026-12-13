@@ -1,0 +1,77 @@
+// Derived fields and VTK surfaces, computed whenever fields are written
+// (every writeInterval and at the final write). Included from system/controlDict.
+// Grid axes: x aft from the nose (0..0.75 m), y starboard, z up.
+
+Q
+{
+    type            Q;
+    libs            (fieldFunctionObjects);
+    executeControl  writeTime;
+    writeControl    writeTime;
+}
+
+vorticity
+{
+    type            vorticity;
+    libs            (fieldFunctionObjects);
+    executeControl  writeTime;
+    writeControl    writeTime;
+}
+
+Cp
+{
+    type            pressure;
+    libs            (fieldFunctionObjects);
+    #include        "$FOAM_CASE/system/caseParams"   // for Uinf
+    mode            staticCoeff;    // Cp = (p - pInf) / (0.5 rho UInf^2)
+    result          Cp;
+    rho             rhoInf;         // incompressible: p is kinematic
+    rhoInf          1;
+    pInf            0;
+    UInf            #eval{ vector($Uinf, 0, 0) };   // only |UInf| is used
+    executeControl  writeTime;
+    writeControl    writeTime;
+}
+
+wallShearStress
+{
+    type            wallShearStress;
+    libs            (fieldFunctionObjects);
+    patches         (aircraft);
+    executeControl  writeTime;
+    writeControl    writeTime;
+}
+
+// VTK surfaces in postProcessing/surfaces/<time>/ (open directly in ParaView)
+surfaces
+{
+    type            surfaces;
+    libs            (sampling);
+    executeControl  writeTime;
+    writeControl    writeTime;
+    surfaceFormat   vtk;
+    interpolationScheme cellPoint;
+    fields          (p Cp U vorticity Q wallShearStress yPlus);
+
+    // cross-flow planes, cropped to the region around the aircraft
+    _xPlane
+    {
+        type        cuttingPlane;
+        planeType   pointAndNormal;
+        interpolate true;
+        bounds      (-1 0 -0.25) (2 0.45 0.35);
+    }
+
+    surfaces
+    {
+        aircraft { type patch; patches (aircraft); interpolate false; }
+        symmetry { type patch; patches (symmetry); interpolate true;
+                   bounds (-0.3 -1 -0.3) (1.5 1 0.4); }
+
+        x0.25 { ${_xPlane}; pointAndNormalDict { point (0.25 0 0); normal (1 0 0); } }  // strake
+        x0.40 { ${_xPlane}; pointAndNormalDict { point (0.40 0 0); normal (1 0 0); } }  // wing LE region
+        x0.55 { ${_xPlane}; pointAndNormalDict { point (0.55 0 0); normal (1 0 0); } }  // mid wing
+        x0.70 { ${_xPlane}; pointAndNormalDict { point (0.70 0 0); normal (1 0 0); } }  // wing TE / tails
+        x0.90 { ${_xPlane}; pointAndNormalDict { point (0.90 0 0); normal (1 0 0); } }  // near wake
+    }
+}

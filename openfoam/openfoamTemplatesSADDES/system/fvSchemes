@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 SA-DDES template (OpenFOAM v2312, pimpleFoam). See docs/decisions.md, 2026-12-13.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSchemes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Second-order in time and space. LUST (75% linear, 25% linear-upwind) for momentum is the
+// usual compromise for DES on unstructured meshes: low dissipation in the LES region, enough
+// upwinding to stay stable on the snappy cells. Same limited non-orthogonal corrections as RANS
+// (~340 faces > 70 deg).
+ddtSchemes      { default backward; }
+
+gradSchemes
+{
+    default         Gauss linear;
+    grad(U)         cellLimited Gauss linear 1;
+    grad(nuTilda)   cellLimited Gauss linear 1;
+}
+
+divSchemes
+{
+    default         none;
+    div(phi,U)      Gauss LUST grad(U);
+    div(phi,nuTilda) Gauss limitedLinear 1;
+    div((nuEff*dev2(T(grad(U))))) Gauss linear;
+}
+
+laplacianSchemes    { default Gauss linear limited corrected 0.33; }
+interpolationSchemes { default linear; }
+snGradSchemes       { default limited corrected 0.33; }
+wallDist            { method meshWave; }
+
+// ************************************************************************* //

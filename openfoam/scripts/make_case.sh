@@ -8,7 +8,8 @@
 #
 # <level>      mesh level: uses simulations/grids/snappy<Level> (from make_mesh.sh), also
 #              variants such as mediumWake -> snappyMediumWake
-# <model>      SA | SST | RKE | SSTLM
+# <model>      SA | SST | RKE | SSTLM | SADDES (pimpleFoam; its Allrun starts from the steady SA
+#              case on the same grid and AoA, so build that first: make_case.sh mediumDes30 SA 30 3000)
 # <aoa>        angle of attack in degrees (may be negative or decimal)
 # <iterations> optional: run exactly this many iterations with the convergence check off
 #              (endTime set, '#include "convergence"' commented out), the way the grid study
@@ -33,8 +34,11 @@ iters=${4:-}
 
 # OpenFOAM model name (written to system/caseParams); the case folder is the same name,
 # lower camelCase: SpalartAllmaras -> spalartAllmaras
-declare -A FOAM_MODEL=([SA]=SpalartAllmaras [SST]=kOmegaSST [RKE]=realizableKE [SSTLM]=kOmegaSSTLM)
-foam_model=${FOAM_MODEL[$model]:?unknown model "$model" (use SA, SST, RKE or SSTLM)}
+declare -A FOAM_MODEL=([SA]=SpalartAllmaras [SST]=kOmegaSST [RKE]=realizableKE [SSTLM]=kOmegaSSTLM [SADDES]=SpalartAllmarasDDES)
+foam_model=${FOAM_MODEL[$model]:?unknown model "$model" (use SA, SST, RKE, SSTLM or SADDES)}
+if [[ $model == SADDES && -n $iters ]]; then
+    echo "SADDES runs for a set time (washout + average in system/caseParams), not iterations"; exit 1
+fi
 model_dir=${foam_model,}
 
 root=$(cd "$(dirname "$0")/../.." && pwd)

@@ -1,0 +1,69 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 SA-DDES template (OpenFOAM v2312, pimpleFoam). See docs/decisions.md, 2026-12-13.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    p
+    {
+        solver          GAMG;
+        smoother        GaussSeidel;
+        tolerance       1e-6;
+        relTol          0.05;
+        nCellsInCoarsestLevel 20;
+    }
+
+    pFinal
+    {
+        $p;
+        relTol          0;
+    }
+
+    "(U|nuTilda)"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-7;
+        relTol          0.1;
+    }
+
+    "(U|nuTilda)Final"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-7;
+        relTol          0;
+    }
+}
+
+// PIMPLE with 2 outer correctors: the near-wall cells run at Co up to ~3, beyond what plain
+// PISO (nOuterCorrectors 1) handles reliably. If the benchmark shows Co stays below 1 almost
+// everywhere, 1 outer corrector halves the cost per step.
+PIMPLE
+{
+    momentumPredictor        yes;
+    nOuterCorrectors         2;
+    nCorrectors              2;
+    nNonOrthogonalCorrectors 1;
+}
+
+relaxationFactors
+{
+    equations { ".*" 1; }
+}
+
+cache
+{
+    grad(U);
+}
+
+// ************************************************************************* //

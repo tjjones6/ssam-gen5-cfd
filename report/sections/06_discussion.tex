@@ -14,6 +14,7 @@
 \subsection{Center of Pressure and Pitch Stability}
 \label{sec:cop}
 % Figure: python3 postprocessing/plot_center_of_pressure.py  -> aoaSweep/center_of_pressure_medium.png
+% Figure: python3 postprocessing/plot_cop_mechanics.py       -> aoaSweep/cop_mechanics.png
 The pitching moment is easier to interpret through the point where the aerodynamic load acts.
 With the normal force $C_N = \CL\cos\AoA + \CD\sin\AoA$ and $\CM$ about the center of gravity,
 the center of pressure lies at
@@ -21,7 +22,11 @@ the center of pressure lies at
   x_{cp} = x_\mathrm{CoG} - \frac{\CM\,l_\mathrm{ref}}{C_N},
   \label{eq:xcp}
 \end{equation}
-neglecting the moment of the axial force about the CoG. Its position is shown in \cref{fig:cop}.
+neglecting the moment of the axial force about the CoG. \Cref{fig:cop-mechanics}(a) shows the
+terms at $20\degree$: the normal force acts at $x_{cp}$, $19.7\unit{mm}$ ahead of the CoG, and this
+arm, $\CM l_\mathrm{ref}/C_N$, is the whole of the nose-up moment. The axial force,
+$C_A = \CD\cos\AoA - \CL\sin\AoA = -0.03$, acts along the body axis close to the CoG, so its
+moment is negligible. The position of the center of pressure is shown in \cref{fig:cop}.
 In the experiment the center of pressure lies ahead of the CoG at every positive angle, which is why
 $\CM$ is nose-up throughout. It moves aft by $16\unit{mm}$ ($0.07\,l_\mathrm{ref}$) between $5\degree$
 and $30\degree$, from $x = 0.407$ to $0.423\unit{m}$. It moves fastest between $11\degree$ and $16\degree$ (7\,mm),
@@ -30,7 +35,11 @@ around the plateau in the experimental $\CM$.
 Because $x_{cp}$ changes with angle and is undefined as $C_N \to 0$, stability is judged instead by
 the neutral point. Over the linear range ($\AoA \le 10\degree$) the moment follows
 $\CM = C_{M0} + (\mathrm{d}\CM/\mathrm{d}C_N)\,C_N$, and the neutral point is
-$x_{np} = x_\mathrm{CoG} - l_\mathrm{ref}\,\mathrm{d}\CM/\mathrm{d}C_N$. A least-squares fit puts the
+$x_{np} = x_\mathrm{CoG} - l_\mathrm{ref}\,\mathrm{d}\CM/\mathrm{d}C_N$. On the $\CM$--$C_N$ plane
+(\cref{fig:cop-mechanics}(b)) the two positions are slopes: the chord from the origin to a point
+has slope $\CM/C_N = (x_\mathrm{CoG} - x_{cp})/l_\mathrm{ref}$, and the linear fit has slope
+$(x_\mathrm{CoG} - x_{np})/l_\mathrm{ref}$ and intercept $C_{M0}$. A positive slope means a neutral point
+ahead of the CoG. A least-squares fit puts the
 experimental neutral point at $x = 0.420\unit{m}$, $19\unit{mm}$ ahead of the CoG. This corresponds to a
 static margin of $-8\%$ of the mean aerodynamic chord: about the estimated CoG the model is
 statically unstable in pitch, as is usual for fighters designed with relaxed static stability.
@@ -39,11 +48,12 @@ center.
 
 The same decomposition separates the low-angle $\CM$ discrepancy (\cref{sec:results-sa}) into two
 parts that partly cancel. First, the experiment has a nose-up moment at zero lift,
-$C_{M0} = +0.018$, which every computation lacks: $C_{M0} = -0.001$ for \openfoam{} \SA{}, and $-0.002$
-and $+0.000$ for \fluent{} \SA{} and \SST{}. This moment pulls the experimental center of pressure
+$C_{M0} = +0.018$, which every computation lacks: $C_{M0} = -0.001$ and $+0.000$ for \openfoam{} \SA{}
+and \SST{}, and $-0.002$ and $+0.000$ for \fluent{} \SA{} and \SST{}. This moment pulls the experimental center of pressure
 forward as the lift falls (\cref{eq:xcp} gives $x_{cp} = x_{np} - C_{M0}l_\mathrm{ref}/C_N$), and it is the
 origin of the steep forward shift below $6\degree$ in \cref{fig:cop}. Second, the computed neutral
-points lie 5--9\,mm ahead of the experimental one ($x = 0.413$, $0.415$ and $0.410\unit{m}$), so the
+points lie 5--9\,mm ahead of the experimental one ($x = 0.413$ and $0.411\unit{m}$ for \openfoam{} \SA{}
+and \SST{}, $0.415$ and $0.410\unit{m}$ for \fluent{}), so the
 computed moment grows faster with lift and the gap closes as the angle increases. Both codes and
 both models agree with one another here, so neither part is a numerical artifact of this
 study. A moment that is present at zero lift and does not scale with the lift points to an
@@ -57,11 +67,26 @@ experimental aft shift between $10\degree$ and $20\degree$ to within $5\unit{mm}
 keeps the center of pressure almost fixed: it moves only 6\,mm over the whole range, and from
 $15\degree$ upwards it stays at $x = 0.414$--$0.419\unit{m}$, 1--5\,mm ahead of the experiment. This is
 the nose-up $\CM$ excess of \cref{sec:results-sa}.
-\openfoam{} \SST{} on the medium grid moves aft too far, to $0.425\unit{m}$ at $25\degree$, $5\unit{mm}$
-behind the experiment, which is its $\CM$ deficit of 0.035. These distances are small: $5\unit{mm}$ is
+\openfoam{} \SST{} on the medium grid stays within 4\,mm of \fluent{} \SST{} up to $25\degree$ but
+keeps moving aft where \fluent{} levels off, to $0.425\unit{m}$ at $25\degree$ and $0.429\unit{m}$ at
+$30\degree$, 5--6\,mm behind the experiment; these are its $\CM$ deficits of 0.035 and 0.051. These distances are small: $5\unit{mm}$ is
 less than 1\% of the body length, yet it accounts for the whole $\CM$ error at $25\degree$. $\CM$ is
 the most difficult coefficient to predict because it depends on where the load acts as well as on
 how large it is, and the vortex flow at high angles moves that point by more than this.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{cop_mechanics.png}
+  \caption{Center-of-pressure relation (\cref{eq:xcp}). (a) Measured loads at $\AoA = 20\degree$ drawn on
+    the side silhouette of the model: normal force $C_N$ at the center of pressure, lift and drag
+    (dashed) and the nose-up moment about the CoG. Below, the body axis near the CoG is magnified
+    with the experimental $x_{cp}$ from $5\degree$ to $30\degree$, the neutral point $x_{np}$ and the
+    moment arm at $20\degree$. (b) The same quantities as slopes on the $\CM$--$C_N$ plane: the chord
+    to the $20\degree$ point gives $x_{cp}$; the fit over $\AoA \le 10\degree$ gives $x_{np}$ (slope) and
+    $C_{M0}$ (intercept). \openfoam{} \SA{} on the medium grid is shown for comparison: it has the
+    steeper slope (neutral point farther forward) and no zero-lift moment.}
+  \label{fig:cop-mechanics}
+\end{figure}
 
 \begin{figure}[htbp]
   \centering

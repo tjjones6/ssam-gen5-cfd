@@ -53,14 +53,43 @@ $25\degree$ 8\% less lift ($\CL = 1.243$ against 1.349), 6\% less drag and a muc
 moment ($\CM = 0.080$ against 0.139). Against the experiment ($\CL = 1.313$, $\CD = 0.556$,
 $\CM = 0.115$ at $25\degree$) \SST{} is closer in drag but farther in lift, and the two models
 bracket the measured pitching moment: \SA{} over-predicts it by 0.024 and \SST{} under-predicts it by
-0.035, just outside the experimental uncertainty of $\pm0.034$. This is the same split as in the
+0.035, just outside the experimental uncertainty of $\pm0.034$. The \SST{} moment is, however, the
+most grid-sensitive quantity in the study: on the fine grid it rises to $\CM = 0.095$, 0.020 below
+the experiment, while $\CL$ and $\CD$ change by less than 0.5\% (\cref{sec:grid-convergence}). The
+bracketing therefore holds on both grids, but the medium-grid sweep overstates the \SST{} deficit
+in $\CM$ at high angles by about 0.015. This is the same split as in the
 \fluent{} results, and \openfoam{} \SST{} lies within 0.032 in $\CL$ and 0.009 in $\CM$ of
 \fluent{} \SST{} at $25\degree$, while the two models differ by 0.106 and 0.059. As for the surface
 pressures (\cref{sec:flow-field}), the turbulence model matters far more than the code at high
 angle of attack: the weaker vortex suction of \SST{} over the strake and inboard wing, ahead of the
 moment reference, lowers both the lift and the nose-up moment.
-\todo{Complete the \SST{} sweep on the medium grid ($-5$, 0, 10, 20 and $30\degree$) and update
-  \cref{fig:sa-sst}.}
+
+At the intermediate angles the two models differ in where they depart from the experiment. At
+$10\degree$ \SST{} predicts 0.040 less lift than the experiment (\SA{}: 0.023 less) but matches the
+pitching moment almost exactly ($\CM = 0.075$ against 0.076; \SA{}: 0.069), and its drag excess is
+smaller (6\% against 9\%). At $20\degree$ \SST{} is the closer model in all three coefficients: $\CL$
+within 0.008 of the experiment against 0.052 above it for \SA{}, $\CD$ 10\% high against 14\%, and
+$\CM = 0.097$, 0.006 below the experiment, against 0.020 above it for \SA{}. Here \openfoam{} \SST{} also
+departs from \fluent{} \SST{}, which has a dip in $\CM$ to 0.074 near $20\degree$ that the
+experiment does not show; the \openfoam{} solution lies 0.023 above it and inside the experimental
+uncertainty. From $20\degree$ the two models bracket the experiment in $\CM$. \SST{} is the closer
+model at $20\degree$ and \SA{} at $25\degree$ on the medium grid; on the fine grid the \SST{} moment
+at $25\degree$ rises to within 0.020 of the experiment, closer than \SA{} (+0.030;
+\cref{sec:grid-convergence}).
+At the two ends of the range the models behave very differently. At $-5\degree$ and $0\degree$ the
+flow is attached and \SA{} and \SST{} agree to within 0.001 in $\CL$ and $\CM$ and 1\% in $\CD$; both
+share the low-angle offsets from the experiment, a drag 15--17\% low and a pitching moment 0.019--0.029
+low (\cref{sec:cop}). At $30\degree$ \SST{} is farthest from the experiment of any case in the
+sweep. Its lift, $\CL = 1.330$, is 0.184 (12\%) below the experiment, against 0.031 below for \SA{},
+and its pitching moment, $\CM = 0.066$, is 0.051 below, outside the experimental uncertainty,
+where \SA{} is 0.026 above. The \SST{} moment falls from 0.080 at $25\degree$ while the measured moment
+levels off at 0.115--0.118. Only in drag is \SST{} closer ($-0.8\%$ against $+8.5\%$ for \SA{}).
+\fluent{} \SST{} shows the same flattening of the lift curve ($\CL = 1.280$) but keeps its moment
+at 0.091, so at $30\degree$ \openfoam{} \SST{} has 0.050 more lift and 0.024 less nose-up moment than
+\fluent{} \SST{}. On the medium grid the \SST{} moment at $25\degree$ was 0.015 below the fine-grid
+value, and the $30\degree$ value is probably affected in the same direction; no fine-grid case was run
+at this angle. The steady \SST{} solution at $30\degree$ is the weakest of the RANS results, which is
+one reason for the \DDES{} at this angle (\cref{sec:results-ddes}).
 
 \begin{figure}[htbp]
   \centering
@@ -132,14 +161,14 @@ of its Figure~12, but the text presents it together with the $30\degree$ flow fi
 Figure~11; the agreement shown below confirms that it is the $30\degree$ case. The \fluent{}
 points were recovered exactly from the vector graphics of the paper, and the \openfoam{} curves
 are exact cuts of the surface mesh. The \openfoam{} \SA{} solution is on the medium grid at
-iteration 3000; its loads vary by only $\pm0.002$ in $\CL$ over the last 500 iterations, so this
+iteration 3000; its loads vary by only $\pm0.003$ in $\CL$ over the last 500 iterations, so this
 instantaneous surface is representative.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{cp_stations_medium_a30.png}
   \caption{Spanwise pressure distributions at $\AoA = 30\degree$ at the streamwise stations of
-    \citet[Figure~12]{Giannelis2023}: \openfoam{} \SA{} on the medium grid (lines) against the
+    \citet[Figure~12]{Giannelis2023}: \openfoam{} \SA{} and \SST{} on the medium grid (lines) against the
     \fluent{} \SA{} and \SST{} results on the authors' fine grid (circles). Each station shows the
     upper surface (suction, upper curve; the $C_p$ axis is inverted) and the lower surface; span is normalized by the local
     half-width of the cut. The key (bottom right) marks the stations on the planform.}
@@ -170,7 +199,18 @@ high incidence is therefore set mainly by the turbulence model, through the eddy
 produces in the separated shear layers and vortex cores, rather than by the near-wall treatment or
 the grid. The stronger strake and inboard-wing suction of \SA{} also accounts for its higher lift
 and nose-up pitching moment at high angle of attack (\cref{sec:results-sst}).
-\todo{Add \openfoam{} \SST{} once the medium-grid $30\degree$ case has run.}
+
+\openfoam{} \SST{} (orange lines) likewise follows \fluent{} \SST{} more closely than either \SA{}
+solution. On the forebody it is indistinguishable from \SA{}; from the strake leading edge it has less
+suction, and by $X/L = 0.367$ its strake-vortex peak is $-1.9$ against $-1.8$ for \fluent{} \SST{}
+and $-2.8$ for \openfoam{} \SA{}. At $X/L = 0.467$ the inboard peak ($-1.9$ at $\eta = 0.60$, against
+$-1.7$ for \fluent{} \SST{}) is close, but the suction near the wing tip is weaker than in \fluent{}
+($-1.5$ against $-2.1$), the largest difference between the two codes running the same model. This
+station lies ahead of the moment reference, so less suction there is consistent with the lower
+nose-up moment of \openfoam{} \SST{} at $30\degree$ (\cref{sec:results-sst}). Farther aft, at
+$X/L = 0.567$ and 0.667, \SST{} has the flat mid-span suction of about $-0.8$ that \fluent{} \SST{}
+also shows, against $-1.4$ for \SA{} at $X/L = 0.567$. The \SST{} surface is also at iteration 3000; its
+$\CL$ varies by $\pm0.002$ over the last 500 iterations.
 
 \begin{figure}[p]
   \centering

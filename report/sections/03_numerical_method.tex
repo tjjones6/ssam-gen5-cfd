@@ -189,7 +189,7 @@ mean over the window filters these out.
 \begin{table}[htbp]
   \centering
   \caption{Summary of the simulations. The grid-study cases run 2000 iterations (3000 at
-    $25\degree$). \todo{complete the SST and DDES rows}}
+    $25\degree$). \todo{complete the DDES row}}
   \label{tab:runs}
   \begin{tabular}{llll}
     \toprule
@@ -198,7 +198,8 @@ mean over the window filters these out.
     SA      & \openfoam{} \code{simpleFoam} & coarse, medium, fine & $5\degree$, $15\degree$, $25\degree$ (grid study) \\
     SA      & \openfoam{} \code{simpleFoam} & medium               & $-5\degree$ to $30\degree$ \\
     SA      & \scflow{}                     & coarse               & $-5\degree$ to $30\degree$ \\
-    \SST{}  & \openfoam{} \code{simpleFoam} & medium               & \todo{} \\
+    \SST{}  & \openfoam{} \code{simpleFoam} & coarse, medium, fine & $5\degree$, $15\degree$, $25\degree$ (grid study) \\
+    \SST{}  & \openfoam{} \code{simpleFoam} & medium               & $-5\degree$ to $30\degree$ \\
     \DDES{} & \openfoam{} \code{pimpleFoam} & \todo{}             & $30\degree$ \\
     \bottomrule
   \end{tabular}

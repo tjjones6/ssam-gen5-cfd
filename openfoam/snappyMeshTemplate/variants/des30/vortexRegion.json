@@ -1,0 +1,38 @@
+{
+  "case": "\\\\wsl.localhost\\Ubuntu\\home\\tjsenoj\\projects\\ssam-gen5-cfd\\simulations\\cases\\spalartAllmaras\\openfoamMedium\\a30",
+  "time": 3000.0,
+  "qstar": 1.0,
+  "spacing": 0.005,
+  "box": [
+    -0.1,
+    1.6,
+    0.0,
+    0.5,
+    -0.2,
+    0.8
+  ],
+  "base_cell": 0.5625,
+  "regions": [
+    {
+      "stl": "vortexL8.stl",
+      "pad": 0.01,
+      "level": 8,
+      "cell": 0.002197265625,
+      "volume_half": 0.019397375000000005,
+      "triangles": 99482,
+      "open_edges": 0,
+      "cells_est": 1828501.316943715
+    },
+    {
+      "stl": "vortexL7.stl",
+      "pad": 0.03,
+      "level": 7,
+      "cell": 0.00439453125,
+      "volume_half": 0.037258375,
+      "triangles": 194388,
+      "open_edges": 0,
+      "cells_est": 210459.28909151163
+    }
+  ],
+  "cells_added_est": 2038960.6060352267
+}

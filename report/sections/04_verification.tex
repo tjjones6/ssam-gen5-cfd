@@ -164,45 +164,100 @@ outside the band, while $\CD$ agrees. This low-angle offset is the same on all t
 in \fluent{}, so it is not a resolution error; \citet{Giannelis2023} attribute it to the fully
 turbulent assumption at this Reynolds number, and it is discussed in \cref{sec:results}.
 
-% SST grid family: python3 postprocessing/compare_grids_paper.py --model SST
-% (grid_convergence.py --model SST needs the fine grid; until then coarse and medium only)
-\Cref{fig:grids-vs-paper-sst} repeats the comparison for \SST{} against the \fluent{} \SST{}
-solution. On the coarse and medium grids the two agree to within 0.010 in $\CL$, 0.005 in
-$\CD$ and 0.007 in $\CM$ at all three angles, comparable to the coarse--medium differences for \SA{}.
-The fine grid has so far completed at $5\degree$, where it gives $\CL = 0.2805$, $\CD = 0.0472$ and
-$\CM = 0.0308$, between the coarse and medium values in $\CL$ and $\CM$ (0.2846/0.2775 and
-0.0282/0.0322). As for \SA{} at this angle, the convergence is oscillatory, so the observed order
-and GCI are not defined; the three grids span 0.007 in $\CL$ and 0.004 in $\CM$. The drag falls
-monotonically but by more between the medium and fine grids ($-0.0012$) than between the coarse and
-medium grids ($-0.0003$), a change of 2.5\% that is still small against the experimental drag
-uncertainty. At $5\degree$ \SST{} shares the low-angle offset of \SA{}: all grids lie 0.020--0.027
-below the experiment in $\CL$ and 0.010--0.014 below in $\CM$. At $25\degree$ both grids lie
-0.03--0.04 above \fluent{} \SST{} in $\CL$ and 0.008--0.011 below it in $\CM$, and 0.035--0.037 below
-the experiment in $\CM$, at the edge of its uncertainty (\cref{sec:results-sst}).
+% SST grid study: python3 postprocessing/grid_convergence.py --model SST --csv results/grid_convergence_SST.csv
+%                 python3 postprocessing/compare_grids_paper.py --model SST
+\Cref{tab:grid-study-sst} and \cref{fig:grid-convergence-sst} give the same study for \SST{}, and
+\cref{fig:grids-vs-paper-sst} compares the three grids with the \fluent{} \SST{} solution and the
+experiment. The uncertainties follow the same rules as for \SA{}. Where the convergence diverges
+($R > 1$), the last refinement made the largest change, so the fine--medium difference is again
+reported. It is then a lower estimate of the remaining grid sensitivity, not a bound.
 
-At $15\degree$ the fine grid gives $\CL = 0.8705$, $\CD = 0.2428$ and $\CM = 0.1019$, against
-0.8933/0.8835, 0.2505/0.2474 and 0.0890/0.0956 on the coarse and medium grids. All three
-coefficients change monotonically, but $\CL$ and $\CD$ change more between the medium and fine
-grids ($-0.0130$ and $-0.0045$) than between the coarse and medium grids ($-0.0098$ and
-$-0.0031$), so the solution is not yet in the asymptotic range and no order can be extracted. In
-$\CM$ the two changes are almost equal ($+0.0066$ and $+0.0063$), which gives an observed order of
-0.13 and a GCI far above 100\%, so this is not a meaningful bound either. The
-fine-grid history is steadier than the coarser ones (\cref{fig:conv-sst-a15}): the half-range of
-the force coefficients over the averaging window is 2.5--5 times smaller, and the change in each
-coefficient between grids is 11--17 times the iterative noise, so the trend is a resolution effect
-and not noise. Refinement moves $\CL$ and $\CD$ toward \fluent{} \SST{} (0.8578 and 0.2402); the
-fine grid lies within 0.013 and 0.003 of it, against within 0.035 and 0.010 on the coarse grid.
-The fine-grid $\CD$ is also the closest to the experiment. $\CM$ moves the other way, away from
-both \fluent{} (0.0872) and the experiment (0.0892), to 0.013 above the experiment, which is still
-inside its uncertainty ($\pm 0.017$) at this angle. Across the grid family the spread at
-$15\degree$ is 2.6\% in $\CL$, 3.1\% in $\CD$ and 12.6\% in $\CM$, similar to $5\degree$.
-\todo{Add the fine grid at $25\degree$ (running) and update the \SST{} discussion.}
+At $5\degree$ the picture matches \SA{}. $\CL$ and $\CM$ converge oscillatorily, within 1.3\% and
+6.4\% (half the range), and $\CD$ falls on each refinement, by more between the medium and fine
+grids ($-0.0013$) than before ($-0.0003$), a change of 2.7\% that is still small against the
+experimental drag uncertainty. All three grids share the low-angle offset of \SA{}: they lie
+0.020--0.027 below the experiment in $\CL$ and 0.010--0.014 below in $\CM$.
+
+At $15\degree$ all three coefficients change monotonically, but $\CL$ and $\CD$ change more between
+the medium and fine grids ($-0.013$ and $-0.0045$) than between the coarse and medium grids
+($-0.0098$ and $-0.0031$), and in $\CM$ the two changes are almost equal ($+0.0066$ and $+0.0063$,
+observed order 0.13). The grids are therefore not in the asymptotic range. The fine-grid history is
+steadier than the coarser ones (\cref{fig:conv-sst-a15}), and every change between grids is 11--17
+times the iterative noise, so the trend is a resolution effect. Refinement moves $\CL$ and $\CD$
+toward \fluent{} \SST{}, to within 0.013 and 0.003 of it on the fine grid, and the fine-grid $\CD$
+is also the closest to the experiment. $\CM$ moves the other way, to 0.013 above the experiment,
+which is still inside its uncertainty ($\pm0.017$).
+
+At $25\degree$ lift and drag are the best converged of the whole study. $\CL$ changes by $-0.0081$
+and then $-0.0013$, and $\CD$ by $-0.0047$ and $-0.0025$. Both converge monotonically, $\CD$ with an
+observed order of 1.9, close to the formal order, so its GCI of 0.7\% is a meaningful bound. The
+order for $\CL$ (5.6) is above the formal order, so the second change is smaller than the
+asymptotic theory predicts, and the fine--medium difference (0.1\%) is reported instead. The
+pitching moment does not follow: it changes by $+0.0029$ from coarse to medium but by $+0.0149$
+(16\%) from medium to fine, to $\CM = 0.095$. The fine-grid run is steady to within
+$\pm0.0007$ (\cref{fig:conv-sst-a25}), and the medium-grid run contains a step in $\CM$ of about
+0.005 near iteration 1800, which suggests that the medium-grid flow is close to a change of state
+of the vortex system. The jump in $\CM$ with unchanged lift means that the load moves forward on
+the fine grid, by about 2.4\,mm ($\Delta\CM\,l_\mathrm{ref}/C_N$) at nearly the same total. The
+fine grid moves $\CM$ from 0.008 below \fluent{} \SST{} (0.089) to 0.007 above it, and toward the
+experiment, from 0.035 below to 0.020 below, now well inside its uncertainty ($\pm0.034$). $\CL$
+stays 0.030 above \fluent{} and 0.071 below the experiment. For \SST{} at high angles of attack,
+the medium grid is therefore adequate for the forces but not for the pitching moment, whose
+remaining grid uncertainty (16\%) is larger than for \SA{} (4\%).
+
+\begin{table}[htbp]
+  \centering
+  \caption{\SST{} grid study, as in \cref{tab:grid-study}. The grid uncertainty is half the range
+    for oscillatory convergence, the GCI for $\CD$ at $25\degree$ (monotonic, $p = 1.9$), and the
+    fine--medium difference otherwise (monotonic outside the asymptotic range, or divergent). The
+    \fluent{} \SST{} values are interpolated from Fig.~10 of \citet{Giannelis2023}.}
+  \label{tab:grid-study-sst}
+  \begin{tabular}{llccc}
+    \toprule
+    $\AoA$ & Grid & $\CL$ & $\CD$ & $\CM$ \\
+    \midrule
+    \multirow{7}{*}{$5\degree$}
+      & Coarse      & 0.2846 & 0.0487 & 0.0282 \\
+      & Medium      & 0.2775 & 0.0484 & 0.0322 \\
+      & Fine        & 0.2805 & 0.0472 & 0.0308 \\
+      & Grid uncertainty & $\pm0.0035$ (1.3\%) & $\pm0.0013$ (2.7\%) & $\pm0.0020$ (6.4\%) \\
+      & \fluent{} \SST{} & 0.2715 & 0.0463 & 0.0335 \\
+      & Experiment  & 0.3036 & 0.0491 & 0.0424 \\
+      & Exp.\ uncertainty & $\pm0.0064$ & $\pm0.0047$ & $\pm0.0039$ \\
+    \midrule
+    \multirow{7}{*}{$15\degree$}
+      & Coarse      & 0.8933 & 0.2505 & 0.0890 \\
+      & Medium      & 0.8835 & 0.2474 & 0.0956 \\
+      & Fine        & 0.8705 & 0.2428 & 0.1019 \\
+      & Grid uncertainty & $\pm0.013$ (1.5\%) & $\pm0.0045$ (1.9\%) & $\pm0.0063$ (6.1\%) \\
+      & \fluent{} \SST{} & 0.8578 & 0.2402 & 0.0872 \\
+      & Experiment  & 0.8929 & 0.2254 & 0.0892 \\
+      & Exp.\ uncertainty & $\pm0.0519$ & $\pm0.0309$ & $\pm0.0173$ \\
+    \midrule
+    \multirow{7}{*}{$25\degree$}
+      & Coarse      & 1.2509 & 0.5903 & 0.0776 \\
+      & Medium      & 1.2428 & 0.5856 & 0.0804 \\
+      & Fine        & 1.2414 & 0.5831 & 0.0953 \\
+      & Grid uncertainty & $\pm0.0013$ (0.1\%) & $\pm0.0043$ (0.7\%) & $\pm0.015$ (15.6\%) \\
+      & \fluent{} \SST{} & 1.2113 & 0.5695 & 0.0886 \\
+      & Experiment  & 1.3128 & 0.5562 & 0.1149 \\
+      & Exp.\ uncertainty & $\pm0.0737$ & $\pm0.0866$ & $\pm0.0341$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{grid_convergence_kOmegaSST.png}
+  \caption{Grid convergence of the \SST{} force coefficients, as in \cref{fig:grid-convergence}. The
+    star is the Richardson extrapolation where the convergence is monotonic with $p \ge 1$.}
+  \label{fig:grid-convergence-sst}
+\end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{grids_vs_paper_kOmegaSST.png}
-  \caption{\openfoam{} \SST{} on the coarse and medium grids, and the fine grid at 5 and
-    $15\degree$, against the experiment and the
+  \caption{\openfoam{} \SST{} on the coarse, medium and fine grids against the experiment and the
     \fluent{} \SST{} results of \citet{Giannelis2023}; layout as in \cref{fig:grids-vs-paper}.}
   \label{fig:grids-vs-paper-sst}
 \end{figure}
@@ -223,8 +278,8 @@ half of it (\SST{} at $5\degree$) has $\yplus < 5$. Values above 30, in the log 
 than 1\% of the surface except on the coarse grid at $25\degree$ (about 3\%), and lie almost
 entirely on the aft half of the aircraft: on the upper fuselage beside the wing root
 ($x \approx 0.52\unit{m}$), at the wingtips and at the fin tips, with none forward of
-$x = 0.2\unit{m}$; the maximum is 80--116. $\yplus$ rises only slightly with angle of attack, by about 1.5 in the mean between
-$5\degree$ and $25\degree$ on each grid. \SST{} gives almost the same distribution as \SA{}, with
+$x = 0.2\unit{m}$; the maximum is 80--116. $\yplus$ rises only slightly with angle of attack, by 0.6--1.7 in the mean between
+$5\degree$ and $25\degree$ on each grid, less on the finer grids. \SST{} gives almost the same distribution as \SA{}, with
 more surface below $\yplus = 5$ at $25\degree$ (13\% against 5\% on the medium grid), presumably in
 separated regions of low wall shear.
 
@@ -268,6 +323,7 @@ on the vortex-dominated flow, whose separation is fixed by the sharp leading edg
            &        & $25\degree$ &  9.3 &  81 & 12.9 & 86.3 & 0.8 \\
            & Fine   & $5\degree$  &  6.1 &  84 & 43.6 & 56.1 & 0.3 \\
            &        & $15\degree$ &  6.7 &  83 & 32.4 & 67.2 & 0.4 \\
+           &        & $25\degree$ &  6.7 &  85 & 35.4 & 64.1 & 0.5 \\
     \bottomrule
   \end{tabular}
 \end{table}

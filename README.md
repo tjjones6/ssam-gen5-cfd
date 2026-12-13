@@ -45,11 +45,11 @@ See [`docs/decisions.md`](docs/decisions.md) for the dated log of choices and th
 |---|---|---|
 | A | OpenFOAM on the paper's Pointwise grid | ✗ grid converts, but `simpleFoam` diverges ([decisions](docs/decisions.md)) |
 | B | snappyHexMesh grid family + GCI | ◐ grids rebuilt after the prism-layer fix (0.95M / 2.48M / 5.99M cells, r_eff 1.38, 1.34; [decisions](docs/decisions.md), 2026-12-06). SA at 5/15/25°, 2000 iterations: 5° and 15° converge oscillatorily (spread ≤ 2% in CL, CD); 25° (3000 iterations) converges monotonically but outside the asymptotic range (p 0.2–1.0; CM 0.131 / 0.139 / 0.145, Fluent SA 0.149), so the uncertainty is the fine − medium difference (1.1% CL, 0.8% CD, 4.0% CM). Medium chosen for the sweeps: it differs from fine by at most 0.42 × the experimental uncertainty, at 40% of the cost |
-| C | OpenFOAM own-mesh polar (SA, SST) | ◐ SA −5° to 30° on the first coarse grid (`openfoamCoarseV1`, before the layer fix); SA at 5/15/25° on the rebuilt family; SST next, on medium |
+| C | OpenFOAM own-mesh polar (SA, SST) | ◐ SA −5° to 30° on the first coarse grid (`openfoamCoarseV1`, before the layer fix); SA at 5/15/25° on the rebuilt family; SST at 5/15/25° on coarse/medium/fine and −5° to 30° on medium (done 2026-12-13) |
 | D | scFLOW GCI + polar (SA, SST) | ◐ SA on snappyCoarse (CGNS), −5° to 30° in 5° steps |
 | E | Turbulence-model sensitivity (+ RKE) | ☐ |
 | F | Transition (SST-LM) at low AoA | ☐ |
-| G | SA-DDES at high AoA (`pimpleFoam`) | ☐ planned; needs a cluster (Euler or CHTC) |
+| G | SA-DDES at high AoA (`pimpleFoam`) | ◐ mesh `snappyMediumDes30` built (4.19M cells, refined around the RANS vortex region) and case template `openfoamTemplatesSADDES` ready; next: steady SA on the same mesh, then the 4-vs-8 process benchmark and the run (laptop ~days; cluster preferred) |
 
 ## Repository layout
 
@@ -62,8 +62,13 @@ experimentalData/     experimentalData.csv: wind-tunnel CL, CD, Cm (about load c
 openfoam/
   snappyMeshTemplate/   snappyHexMesh setup; sizes in system/meshParams (per-level presets in make_mesh.sh)
     variants/           sensitivity tests, not part of the grid family: wake/ (wing-tail refinement box,
-                        make_mesh.sh mediumWake); a variant may hold geometry, regions, layers, quality
+                        make_mesh.sh mediumWake); des30/ (DDES mesh at 30 deg: medium refined to 2.2 mm
+                        around the RANS vortex region, make_mesh.sh mediumDes30; its vortexL*.stl are
+                        regenerated, not committed: pvbatch postprocessing/export_vortex_region.py medium 30);
+                        a variant may hold geometry, regions, layers, quality and *.stl files
   openfoamTemplatesSA/  solver case, the same for every mesh level; per-case values in system/caseParams
+  openfoamTemplatesSADDES/  SA-DDES (pimpleFoam): starts from the steady SA case on the same grid and AoA
+                        (Allrun.pre), washout 0.1 s then 0.2 s of time-averaging (system/caseParams)
   scripts/
     make_stl.py         geometry/gen5_half.step -> geometry/aircraft.stl (gmsh, symmetry cut removed, x0.75)
     make_mesh.sh        snappyHexMesh grid: make_mesh.sh xcoarse|coarse|medium|fine [nprocs], or a variant (mediumWake)
@@ -71,6 +76,7 @@ openfoam/
     run_queue.sh        run a list of new cases back to back (restart-safe; runs Allclean first)
     continue_cases.sh   continue finished cases to a fixed iteration count (grid study)
     benchmark_np.sh     seconds per iteration for several process counts
+    benchmark_ddes.sh   seconds per DDES time step for several process counts, on the real DDES case
     coeffs.sh           CL, CD, CM of a case; -f to follow live
     foam_to_cgns.py     OpenFOAM mesh -> CGNS for scFLOW
     surface_levels.py   share of the aircraft surface at the finest level (grid-family check)
@@ -127,6 +133,7 @@ full options. Names used below:
 | | `openfoam/scripts/run_queue.sh` | run a list of new cases back to back | per case |
 | | `openfoam/scripts/continue_cases.sh` | continue finished cases to more iterations, then reconstruct | per case |
 | | `openfoam/scripts/benchmark_np.sh` | seconds per iteration vs process count | terminal |
+| | `openfoam/scripts/benchmark_ddes.sh` | seconds per DDES step and max Courant number vs process count (default 4, 8), 40 steps on a copy of the case | terminal, `simulations/benchmark/ddes/` |
 | 4 Monitor | `openfoam/scripts/coeffs.sh` | CL, CD, CM per iteration (`-f` to follow) | terminal |
 | | `postprocessing/plot_openfoam_convergence.py` | residual and force histories of one case; `--grids <AoA>`: coarse/medium/fine side by side (Appendix A) | `figures/residualConvergence/`, `figures/aeroCoeffConvergence/` |
 | 5 Grid study | `postprocessing/grid_convergence.py` | GCI (Celik et al. 2008) for CL, CD, CM | `figures/gridConvergence/`, CSV |
@@ -136,9 +143,11 @@ full options. Names used below:
 | | `postprocessing/extract_paper_fig12.py` | the paper's Fluent spanwise Cp at seven X/L stations from its Figure 12 (30° by context; once) | `experimentalData/paperCFD_fig12.csv` |
 | | `postprocessing/compare_exp_cfd.py` | AoA sweep vs experiment and Fluent | `figures/aoaSweep/`, CSV |
 | | `postprocessing/plot_center_of_pressure.py` | center of pressure x_cp = x_CoG − CM c̄ / CN against AoA, and the neutral point / static margin / CM0 from a fit over α ≤ 10°; experiment, Fluent and OpenFOAM (`--level`, default medium) | `figures/aoaSweep/center_of_pressure_<level>.png` |
+| | `postprocessing/plot_cop_mechanics.py` | explanatory figure for the x_cp relation: free-body diagram on the side silhouette (`geometry/aircraft.stl`) at `--aoa` (default 20°) with a magnified body axis (x_cp travel, neutral point, static margin), and the chord/fit slopes on the CM–CN plane (`--model`, default SA) | `figures/aoaSweep/cop_mechanics.png` |
 | 7 scFLOW | `openfoam/scripts/foam_to_cgns.py` | OpenFOAM mesh → CGNS | `simulations/grids/snappyToCgns<Level>/` |
 | 8 Figures | `postprocessing/make_render_stl.py` | fine STEP tessellation for rendering (once) | `geometry/aircraft_render.stl` |
 | | `postprocessing/blender_geometry.py` | **Windows** Blender renders, third-angle views at one scale | `figures/blenderRenders/` |
+| | `postprocessing/export_vortex_region.py` | **pvbatch** (Windows): closed surfaces around the RANS vortex region (Q* ≥ 1, grown by 10 / 30 mm) for the DDES mesh refinement | `openfoam/snappyMeshTemplate/variants/des30/vortexL*.stl` |
 | | `postprocessing/export_web_glb.py` | **Windows** Blender: aircraft + Q* isosurface as one compressed `.glb` for the webpage 3D viewer | `website/*.glb` |
 | | `postprocessing/make_web_sweep.py` | interactive CL/CD/CM sweep (Plotly) for the webpage; see `website/README.md` | `website/sweep.html` |
 | | `postprocessing/make_geometry_figure.py` | legacy: ParaView screenshots → same-scale panels | `figures/miscellaneous/geometry_panel_*.png` |

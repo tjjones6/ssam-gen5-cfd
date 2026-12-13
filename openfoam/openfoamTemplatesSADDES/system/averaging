@@ -1,0 +1,86 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  SSAM-Gen5 SA-DDES template (OpenFOAM v2312, pimpleFoam). See docs/decisions.md, 2026-12-13.
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      averaging;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Time averages, started after the washout and kept across restarts (the averaging state is
+// written with each time directory). UPrime2Mean gives the resolved Reynolds stresses.
+// Included inside the functions block of controlDict, so caseParams (washout, Uinf) is included
+// inside each function object, as in forceCoeffs and postFields.
+
+fieldAverage1
+{
+    #include        "$FOAM_CASE/system/caseParams"
+    type            fieldAverage;
+    libs            (fieldFunctionObjects);
+    timeStart       $washout;
+    writeControl    writeTime;
+    restartOnRestart false;
+    restartOnOutput false;
+
+    fields
+    (
+        U       { mean on; prime2Mean on; base time; }
+        p       { mean on; prime2Mean on; base time; }
+        nut     { mean on; prime2Mean off; base time; }
+    );
+}
+
+// Mean pressure coefficient and mean-field surfaces (only once averaging has started)
+CpMean
+{
+    #include        "$FOAM_CASE/system/caseParams"
+    type            pressure;
+    libs            (fieldFunctionObjects);
+    timeStart       $washout;
+    p               pMean;
+    mode            staticCoeff;
+    result          CpMean;
+    rho             rhoInf;
+    rhoInf          1;
+    pInf            0;
+    UInf            #eval{ vector($Uinf, 0, 0) };
+    executeControl  writeTime;
+    writeControl    writeTime;
+}
+
+surfacesMean
+{
+    #include        "$FOAM_CASE/system/caseParams"
+    type            surfaces;
+    libs            (sampling);
+    timeStart       $washout;
+    executeControl  writeTime;
+    writeControl    writeTime;
+    surfaceFormat   vtk;
+    interpolationScheme cellPoint;
+    fields          (pMean CpMean UMean UPrime2Mean pPrime2Mean);
+
+    _xPlane
+    {
+        type        cuttingPlane;
+        planeType   pointAndNormal;
+        interpolate true;
+        bounds      (-1 0 -0.25) (2 0.45 0.45);
+    }
+
+    surfaces
+    {
+        aircraft { type patch; patches (aircraft); interpolate false; }
+        x0.25 { ${_xPlane}; pointAndNormalDict { point (0.25 0 0); normal (1 0 0); } }
+        x0.40 { ${_xPlane}; pointAndNormalDict { point (0.40 0 0); normal (1 0 0); } }
+        x0.55 { ${_xPlane}; pointAndNormalDict { point (0.55 0 0); normal (1 0 0); } }
+        x0.70 { ${_xPlane}; pointAndNormalDict { point (0.70 0 0); normal (1 0 0); } }
+        x0.90 { ${_xPlane}; pointAndNormalDict { point (0.90 0 0); normal (1 0 0); } }
+    }
+}
+
+// ************************************************************************* //

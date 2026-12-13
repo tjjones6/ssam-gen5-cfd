@@ -1,0 +1,10 @@
+#!/bin/sh
+# DDES run: initial fields from the steady SA solution (Allrun.pre), then pimpleFoam in parallel.
+# Restart after an interruption by running pimpleFoam again, not this script:
+#   mpirun -np <N> pimpleFoam -parallel >> log.pimpleFoam 2>&1
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+
+./Allrun.pre || exit 1
+runApplication decomposePar -force
+runParallel $(getApplication)

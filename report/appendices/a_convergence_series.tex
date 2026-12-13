@@ -36,29 +36,34 @@ value; at $25\degree$ the runs were continued from 2000 to 3000 iterations
 \end{figure}
 
 % SST: postprocessing/plot_openfoam_convergence.py --grids <AoA> --model SST
-% (while the fine grid is still running: add --levels coarse medium)
 \Cref{fig:conv-sst-a05,fig:conv-sst-a15,fig:conv-sst-a25} show the same histories for the \SST{}
-grid study. \todo{Describe the SST histories (limit cycles, the step in the medium-grid run at
-  $25\degree$ near iteration 1800); add the fine grid once it has finished and update the captions.}
+grid study. As for \SA{}, the coarse and medium grids settle into limit cycles. The fine grid
+oscillates less at 15 and $25\degree$, where its window half-range is 2.5--4 times smaller than on
+the coarser grids. At $5\degree$ it instead drifts slowly with an amplitude similar to theirs (the
+same half-range in $\CD$, 1.7 times smaller in $\CL$ and $\CM$). The medium grid at $5\degree$ shows
+a slow beat in the cycle amplitude with a period of about 350 iterations. At $25\degree$ the medium-grid run steps near
+iteration 1800, where $\CM$ rises by about 0.005 and $\CL$ and $\CD$ fall, and then settles into a new
+cycle; the averaging window lies after the step. The fine grid at $25\degree$ reaches its final
+values by iteration 1300 and stays within $\pm0.0007$ in all three coefficients over the window.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{convergence_grids_kOmegaSST_a05.png}
+  \includegraphics[width=\textwidth]{convergence_grids_kOmegaSST_a05.png}
   \caption{Convergence of the \SST{} grid study at $\AoA = 5\degree$: initial residuals (top) and
-    $\CL$, $\CD$ and $\CM$ on the coarse and medium grids.}
+    $\CL$, $\CD$ and $\CM$ on the coarse, medium and fine grids.}
   \label{fig:conv-sst-a05}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{convergence_grids_kOmegaSST_a15.png}
+  \includegraphics[width=\textwidth]{convergence_grids_kOmegaSST_a15.png}
   \caption{Convergence of the \SST{} grid study at $\AoA = 15\degree$, as in \cref{fig:conv-sst-a05}.}
   \label{fig:conv-sst-a15}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{convergence_grids_kOmegaSST_a25.png}
+  \includegraphics[width=\textwidth]{convergence_grids_kOmegaSST_a25.png}
   \caption{Convergence of the \SST{} grid study at $\AoA = 25\degree$, as in \cref{fig:conv-sst-a05}
     (3000 iterations).}
   \label{fig:conv-sst-a25}

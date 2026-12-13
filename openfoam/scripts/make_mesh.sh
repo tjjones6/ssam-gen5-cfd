@@ -8,8 +8,10 @@
 #          entries in openfoam/snappyMeshTemplate/variants/<variant>/: any of geometry,
 #          regions, layers, quality, copied to system/variantGeometry, variantRegions,
 #          variantLayers (end of addLayersControls) and variantQuality (end of
-#          meshQualityControls); later entries override the template's. For one-off
-#          sensitivity tests; the preset levels themselves are unchanged by variants.
+#          meshQualityControls); later entries override the template's. Any *.stl in the
+#          variant folder is copied to constant/triSurface for its geometry entries (e.g.
+#          mediumDes30: the RANS vortex region, from postprocessing/export_vortex_region.py).
+#          The preset levels themselves are unchanged by variants.
 #          or any other name: the mesh is built from openfoam/snappyMeshTemplate as-is,
 #          so you can edit simulations/grids/snappy<Name>/system/meshParams and rerun.
 # nprocs   parallel processes for snappyHexMesh (default 6)
@@ -92,6 +94,9 @@ if [[ -n $variant ]]; then
     rm -f system/variant{Geometry,Regions,Layers,Quality}
     for f in geometry regions layers quality; do
         if [[ -f $vdir/$f ]]; then cp "$vdir/$f" "system/variant${f^}"; fi
+    done
+    for f in "$vdir"/*.stl; do
+        [[ -f $f ]] && cp "$f" constant/triSurface/
     done
     echo "variant $variant: $vdir ($(cd "$vdir" && ls | tr '\n' ' '))"
 fi

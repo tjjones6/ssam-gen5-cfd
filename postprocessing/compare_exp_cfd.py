@@ -98,7 +98,10 @@ def history_openfoam(path):
     files = glob.glob(os.path.join(path, "postProcessing", "forceCoeffs1", "*", "coefficient.dat"))
     parts = []
     for f in sorted(files, key=lambda f: float(os.path.basename(os.path.dirname(f)))):
-        d = np.loadtxt(f, comments="#", ndmin=2)
+        # skip incomplete rows (a crash can cut the last line short)
+        rows = [r.split() for r in open(f) if r.strip() and not r.startswith("#")]
+        ncol = max((len(r) for r in rows), default=0)
+        d = np.array([r for r in rows if len(r) == ncol], float).reshape(-1, ncol)
         if len(d) == 0:
             continue
         if parts:
